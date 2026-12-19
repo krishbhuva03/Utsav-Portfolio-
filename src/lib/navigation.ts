@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useLenis } from '@/components/providers/SmoothScrollProvider';
 import Lenis from 'lenis';
+import { stripBasePath } from '@/lib/site';
 
 export const getSectionElement = (targetId: string): HTMLElement | null => {
   if (!targetId || targetId === 'top' || targetId === 'home') return null;
@@ -94,12 +95,17 @@ export const useHandleLinkClick = (setIsMenuOpen?: (isOpen: boolean) => void) =>
       targetId = href;
     }
 
-    const currentPath = typeof window !== 'undefined' ? window.location.pathname : '/';
+    const normalizePath = (p: string) => {
+      const stripped = stripBasePath(p).replace(/\/+$/, '');
+      return stripped || '/';
+    };
+    const normalizedTarget = normalizePath(targetPath || '/');
+    const currentPath =
+      typeof window !== 'undefined' ? normalizePath(window.location.pathname) : '/';
 
     const isCurrentPage =
-      targetPath === currentPath ||
-      (targetPath === '/' && (currentPath === '' || currentPath === '/')) ||
-      (targetPath === '' && (currentPath === '' || currentPath === '/'));
+      normalizedTarget === currentPath ||
+      (targetPath === '' && currentPath === '/');
 
     if (!isCurrentPage) {
       if (typeof window !== 'undefined' && targetId) {

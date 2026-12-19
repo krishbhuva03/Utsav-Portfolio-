@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { gsap, ScrollTrigger, useGSAP } from '@/lib/gsap';
 import { useReducedMotion } from '@/lib/useReducedMotion';
+import { withBasePath } from '@/lib/site';
 import AnimatedHeading from '@/components/ui/AnimateHeading';
 import ScrollWordReveal from '@/components/ui/ScrollWordReveal';
 
@@ -363,7 +364,7 @@ const TechStack = () => {
                   >
                     <div className="w-9 h-9 flex items-center justify-center relative flex-shrink-0">
                       <Image
-                        src={tech.icon}
+                        src={withBasePath(tech.icon)}
                         alt=""
                         width={40}
                         height={40}

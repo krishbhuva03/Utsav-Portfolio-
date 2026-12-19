@@ -6,7 +6,7 @@ import Magnetic from '@/components/ui/Magnetic';
 import { FaArrowUp } from 'react-icons/fa';
 import { useHandleLinkClick } from '@/lib/navigation';
 import { useLenis } from '@/components/providers/SmoothScrollProvider';
-import { site, socialList, navLinks } from '@/lib/site';
+import { site, socialList, navLinks, withBasePath } from '@/lib/site';
 import Lenis from 'lenis';
 
 const Footer = () => {
@@ -80,7 +80,7 @@ const Footer = () => {
               {links.map((link) => (
                 <AnimatedLink key={link.href}>
                   <a
-                    href={link.href}
+                    href={withBasePath(link.href)}
                     className="[@media(pointer:coarse)]:!h-11"
                     onClick={(e) => {
                       e.preventDefault();

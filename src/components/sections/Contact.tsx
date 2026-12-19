@@ -136,34 +136,46 @@ const Contact = () => {
     setIsSubmitting(true);
     setSubmitStatus(null);
 
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 20000);
+    const endpoint = process.env.NEXT_PUBLIC_CONTACT_ENDPOINT;
+    if (endpoint) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 20000);
 
-    try {
-      const response = await fetch('/api/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
-        signal: controller.signal,
-      });
-      clearTimeout(timeoutId);
-      const data = await response.json();
-      if (response.ok && data.success) {
-        setSubmitStatus('success');
-        setSuccessMessage(data.message || "Thanks, your message is in. I will get back to you soon.");
-        setFormData({ name: '', email: '', message: '' });
-      } else {
-        setSubmitStatus('error');
-        if (data?.error) {
-          setErrors({ server: data.error });
+      try {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify(formData),
+          signal: controller.signal,
+        });
+        clearTimeout(timeoutId);
+        const data = await response.json().catch(() => ({}));
+        if (response.ok) {
+          setSubmitStatus('success');
+          setSuccessMessage(data.message || 'Thanks, your message is in. I will get back to you soon.');
+          setFormData({ name: '', email: '', message: '' });
+          return;
         }
+        setSubmitStatus('error');
+        if (data?.error) setErrors({ server: data.error });
+        return;
+      } catch {
+        clearTimeout(timeoutId);
+        setSubmitStatus('error');
+        return;
+      } finally {
+        setIsSubmitting(false);
       }
-    } catch {
-      clearTimeout(timeoutId);
-      setSubmitStatus('error');
-    } finally {
-      setIsSubmitting(false);
     }
+
+    const subject = encodeURIComponent(`Portfolio inquiry from ${formData.name.trim()}`);
+    const body = encodeURIComponent(
+      `Name: ${formData.name.trim()}\nEmail: ${formData.email.trim()}\n\n${formData.message.trim()}`,
+    );
+    window.location.href = `mailto:${site.email}?subject=${subject}&body=${body}`;
+    setSubmitStatus('success');
+    setSuccessMessage(`Opening your mail app to send directly to ${site.email}.`);
+    setIsSubmitting(false);
   };
 
   const isDisabled = isSubmitting;

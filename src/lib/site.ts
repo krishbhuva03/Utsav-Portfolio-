@@ -1,3 +1,18 @@
+export const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
+
+export function withBasePath(path: string): string {
+  if (!basePath || !path.startsWith('/') || path.startsWith(`${basePath}/`) || path === basePath) {
+    return path;
+  }
+  return `${basePath}${path}`;
+}
+
+export function stripBasePath(pathname: string): string {
+  if (!basePath || !pathname.startsWith(basePath)) return pathname;
+  const stripped = pathname.slice(basePath.length);
+  return stripped.startsWith('/') ? stripped : `/${stripped}`;
+}
+
 export const site = {
   name: 'Utsav Mori',
   firstName: 'Utsav',
@@ -9,7 +24,7 @@ export const site = {
   location: 'Pune, India',
   timeZone: 'Asia/Kolkata',
   timeZoneLabel: 'IST',
-  url: process.env.NEXT_PUBLIC_SITE_URL || 'https://utsavmori.vercel.app',
+  url: (process.env.NEXT_PUBLIC_SITE_URL || 'https://krishbhuva03.github.io/Utsav-Portfolio-').replace(/\/+$/, ''),
   tagline:
     'Backend software engineer with 8+ years of experience building high-throughput Java microservices, cloud infrastructure, and distributed systems.',
   roles: [

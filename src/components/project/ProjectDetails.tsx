@@ -11,7 +11,7 @@ import { EASE } from '@/lib/motion';
 import { FaArrowUp, FaGithub, FaExternalLinkAlt } from 'react-icons/fa';
 import { Project } from '@/lib/projects';
 import { getAdjacentProjects } from '@/lib/projects';
-import { site } from '@/lib/site';
+import { site, withBasePath } from '@/lib/site';
 
 export default function ProjectDetails({ project }: { project: Project }) {
   const rootRef = useRef<HTMLElement>(null);
@@ -148,7 +148,7 @@ export default function ProjectDetails({ project }: { project: Project }) {
                 </div>
                 <div className="relative w-full aspect-[1919/923] overflow-hidden">
                   <Image
-                    src={project.images[0]}
+                    src={withBasePath(project.images[0])}
                     alt={`${project.title} preview`}
                     fill
                     sizes="(max-width: 768px) 100vw, 1200px"
@@ -268,7 +268,7 @@ export default function ProjectDetails({ project }: { project: Project }) {
                   <div className="overflow-hidden rounded-[1rem] sm:rounded-[1.5rem] border border-white/10 bg-surface-card shadow-[0_30px_80px_-30px_rgba(0,0,0,0.85)]">
                     <div className="relative w-full aspect-[1919/923]">
                       <Image
-                        src={img}
+                        src={withBasePath(img)}
                         alt={`${project.title} screenshot ${actualIdx + 1}`}
                         fill
                         sizes="(max-width: 768px) 100vw, 1000px"

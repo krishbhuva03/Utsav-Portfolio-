@@ -6,6 +6,7 @@ import { gsap, useGSAP } from '@/lib/gsap';
 import ScrollWordReveal from '@/components/ui/ScrollWordReveal';
 import AnimatedHeading from '@/components/ui/AnimateHeading';
 import WorkExperience from '@/components/sections/WorkExperience';
+import { withBasePath } from '@/lib/site';
 
 const About = () => {
   const headingWords = [
@@ -70,7 +71,7 @@ const About = () => {
             <div className="col-span-12 md:col-span-5 lg:col-span-5 flex items-center justify-center">
               <div className="about-image-wrapper relative group w-full max-w-[350px] md:max-w-[360px] aspect-[2/3] bg-elevated-dark rounded-2xl overflow-hidden border border-border-subtler shadow-2xl">
                 <Image
-                  src="/intro-photo.jpg"
+                  src={withBasePath('/intro-photo.jpg')}
                   alt="Portrait of Utsav Mori"
                   width={1333}
                   height={2000}

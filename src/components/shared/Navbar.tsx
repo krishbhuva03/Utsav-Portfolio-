@@ -6,7 +6,7 @@ import { useTransitionState } from 'next-transition-router';
 import { useLenis } from '@/components/providers/SmoothScrollProvider';
 import AnimatedLink from '@/components/ui/AnimateLink';
 import { useHandleLinkClick } from '@/lib/navigation';
-import { site, socials, navLinks } from '@/lib/site';
+import { site, socials, navLinks, withBasePath } from '@/lib/site';
 import Link from 'next/link';
 import Lenis from 'lenis';
 import { Copyright } from 'lucide-react';
@@ -450,7 +450,7 @@ const FullscreenMenu: React.FC<FullscreenMenuProps> = ({ isOpen, onClose, handle
                   className="inline-block"
                 >
                   <a
-                    href={link.href}
+                    href={withBasePath(link.href)}
                     onClick={(e) => {
                       e.preventDefault();
                       handleLinkClick(link.href);
@@ -716,7 +716,7 @@ const Navbar: React.FC<NavbarProps> = ({ hamburgerOnly = false }) => {
               {links.filter((l) => !l.menuOnly).map((link) => (
                 <AnimatedLink key={link.href}>
                   <a
-                    href={link.href}
+                    href={withBasePath(link.href)}
                     onClick={(e) => {
                       e.preventDefault();
                       handleLinkClick(link.href);

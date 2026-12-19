@@ -43,7 +43,7 @@ export const siteMetadata: Metadata = {
     siteName: `${site.name} Portfolio`,
     images: [
       {
-        url: '/og-image.png',
+        url: `${site.url}/og-image.png`,
         width: 1200,
         height: 630,
         alt: `${site.name} | Software Engineering Specialist`,
@@ -56,7 +56,7 @@ export const siteMetadata: Metadata = {
     title: `${site.name} | Software Engineering Specialist`,
     description:
       'Backend Software Engineer in Pune with 8+ years building Java microservices, Kafka event pipelines, cloud-native Kubernetes infrastructure, and Agentic AI workflows.',
-    images: ['/og-image.png'],
+    images: [`${site.url}/og-image.png`],
   },
   robots: {
     index: true,

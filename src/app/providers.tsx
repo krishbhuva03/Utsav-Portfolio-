@@ -7,6 +7,13 @@ import { TransitionRouter } from 'next-transition-router';
 import { useLenis } from '@/components/providers/SmoothScrollProvider';
 import Lenis from 'lenis';
 import { safeSessionStorage } from '@/utils/storage';
+import { stripBasePath } from '@/lib/site';
+
+const normalizePath = (p?: string) => {
+  if (!p) return '/';
+  const clean = stripBasePath(p.split(/[?#]/)[0]).replace(/\/+$/, '');
+  return clean || '/';
+};
 
 declare global {
   interface Window {
@@ -118,7 +125,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
     };
 
     const handlePopState = (event: PopStateEvent) => {
-      const path = window.location.pathname;
+      const path = normalizePath(window.location.pathname);
       const isProjectPage = path.startsWith('/projects/');
 
       if (isProjectPage && (!event.state || event.state.isDummy !== true)) {
@@ -126,14 +133,14 @@ export default function Providers({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      if ((path === '/' || path === '') && _isCurtainCovering) {
+      if (path === '/' && _isCurtainCovering) {
         const savedScroll = safeSessionStorage.getItem('projects-scroll');
         const target = savedScroll ? parseInt(savedScroll, 10) : 0;
         playCurtainOut(target);
         return;
       }
 
-      if (path === '/' || path === '') {
+      if (path === '/') {
         const savedScroll = safeSessionStorage.getItem('projects-scroll');
         if (savedScroll) {
           restoreScroll(parseInt(savedScroll, 10), lenisRef.current);
@@ -150,9 +157,10 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       auto={true}
       leave={(next: () => void, _from?: string, to?: string) => {
         if (lenis?.current) lenis.current.stop();
-        const isGoingToProject = to ? to.startsWith('/projects/') : false;
+        const normalizedTo = to ? normalizePath(to) : '/';
+        const isGoingToProject = normalizedTo.startsWith('/projects/');
         const savedScroll = safeSessionStorage.getItem('projects-scroll');
-        const isReturningHome = (to === '/' || to === '' || !to) && savedScroll && !isGoingToProject;
+        const isReturningHome = normalizedTo === '/' && savedScroll && !isGoingToProject;
         if (isGoingToProject) safeSessionStorage.setItem('navigating-to-project', 'true');
         scrollTargetRef.current = isReturningHome ? parseInt(savedScroll, 10) : 0;
 

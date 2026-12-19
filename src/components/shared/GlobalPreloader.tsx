@@ -10,10 +10,9 @@ const QUICK_MIN_MS = 450;
 const QUICK_CAP_MS = 1400;
 
 const STAGES = [
-  { key: 'fonts', weight: 20, label: 'Fonts' },
-  { key: 'page', weight: 40, label: 'Page' },
-  { key: 'images', weight: 10, label: 'Images' },
-  { key: 'portrait', weight: 30, label: 'Portrait' },
+  { key: 'fonts', weight: 30, label: 'Fonts' },
+  { key: 'page', weight: 50, label: 'Page' },
+  { key: 'images', weight: 20, label: 'Images' },
 ] as const;
 
 interface Props {
@@ -64,7 +63,7 @@ export default function GlobalPreloader({ onReveal, onComplete, quick = false }:
     const capMs = quick ? QUICK_CAP_MS : HARD_CAP_MS;
     const startedAt = performance.now();
 
-    const done: Record<string, boolean> = { fonts: false, page: false, images: false, portrait: false };
+    const done: Record<string, boolean> = { fonts: false, page: false, images: false };
     let alive = true;
 
     document.fonts?.ready.then(() => {
@@ -83,13 +82,6 @@ export default function GlobalPreloader({ onReveal, onComplete, quick = false }:
         done.images = true;
       });
     }
-
-    fetch('/portrait/map')
-      .then((r) => (r.ok ? r.text() : ''))
-      .catch(() => '')
-      .then(() => {
-        done.portrait = true;
-      });
 
     const small = window.innerWidth < 640;
     const lockScale = small ? 0.52 : 0.3;
