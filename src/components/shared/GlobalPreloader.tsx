@@ -128,9 +128,6 @@ export default function GlobalPreloader({ onReveal, onComplete, quick = false }:
     let lastCaption = '';
 
     const reveal = () => {
-      try {
-        localStorage.setItem('preloader-seen-at', String(Date.now()));
-      } catch {}
       onRevealRef.current?.();
     };
 
