@@ -11,6 +11,7 @@ import Link from 'next/link';
 import Lenis from 'lenis';
 import { Copyright } from 'lucide-react';
 import Magnetic from '@/components/ui/Magnetic';
+import SoundToggle from '@/components/shared/SoundToggle';
 
 interface MagneticHamburgerButtonProps {
   isOpen: boolean;
@@ -80,6 +81,7 @@ const MagneticHamburgerButton: React.FC<MagneticHamburgerButtonProps> = ({ isOpe
     <div ref={containerRef} className="inline-flex justify-center items-center pointer-events-auto">
       <button
         ref={buttonRef}
+        data-sound="cta"
         onClick={onClick}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleButtonMouseLeave}
@@ -432,8 +434,9 @@ const FullscreenMenu: React.FC<FullscreenMenuProps> = ({ isOpen, onClose, handle
             className="absolute bottom-[170px] md:bottom-[100px] left-0 right-0 h-px bg-border-subtler"
           />
 
-          <div className="flex justify-between items-center px-8 sm:px-10 md:px-14 h-20 border-b border-elevated-dark">
-            <span className="text-gray-soft font-mono text-xs tracking-widest uppercase">Navigation</span>
+          <div className="flex justify-between items-center px-6 sm:px-10 md:px-14 pr-20 sm:pr-24 md:pr-28 h-20 border-b border-elevated-dark">
+            <span className="hidden min-[380px]:inline text-gray-soft font-mono text-xs tracking-widest uppercase">Navigation</span>
+            <SoundToggle variant="menu" />
           </div>
 
           <nav aria-label="Main menu" className="absolute top-[80px] bottom-[170px] md:bottom-[100px] left-0 right-0 flex flex-col justify-center px-8 sm:px-10 md:px-14 gap-2 md:gap-3">
@@ -521,6 +524,7 @@ const Navbar: React.FC<NavbarProps> = ({ hamburgerOnly = false }) => {
   const hamburgerRef = useRef<HTMLDivElement>(null);
   const logoRef = useRef<HTMLElement>(null);
   const linksContainerRef = useRef<HTMLUListElement>(null);
+  const soundNavRef = useRef<HTMLDivElement>(null);
   const [isMenuOpen, setIsMenuOpen] = useState<boolean>(false);
   const [hasAnimated, setHasAnimated] = useState<boolean>(false);
   const lenisRef = useLenis() as React.RefObject<Lenis | null> | null;
@@ -532,6 +536,7 @@ const Navbar: React.FC<NavbarProps> = ({ hamburgerOnly = false }) => {
     const isDone = typeof window !== 'undefined' && window.__preloaderDone === true;
     const logo = logoRef.current;
     const linksContainer = linksContainerRef.current;
+    const soundNav = soundNavRef.current;
     const mobileNav = mobileNavRef.current;
 
     if (isDone) {
@@ -540,6 +545,7 @@ const Navbar: React.FC<NavbarProps> = ({ hamburgerOnly = false }) => {
         const links = linksContainer.querySelectorAll('li');
         gsap.set(links, { y: 0, opacity: 1 });
       }
+      if (soundNav) gsap.set(soundNav, { y: 0, opacity: 1 });
       if (mobileNav) gsap.set(mobileNav, { y: 0, opacity: 1 });
       setHasAnimated(true);
       return;
@@ -550,6 +556,7 @@ const Navbar: React.FC<NavbarProps> = ({ hamburgerOnly = false }) => {
       const links = linksContainer.querySelectorAll('li');
       gsap.set(links, { y: -30, opacity: 0 });
     }
+    if (soundNav) gsap.set(soundNav, { y: -30, opacity: 0 });
     if (mobileNav) gsap.set(mobileNav, { y: -30, opacity: 0 });
 
     const handlePreloaderComplete = () => {
@@ -566,6 +573,9 @@ const Navbar: React.FC<NavbarProps> = ({ hamburgerOnly = false }) => {
           ease: 'power3.out',
           delay: 0.15,
         });
+      }
+      if (soundNav) {
+        gsap.to(soundNav, { y: 0, opacity: 1, duration: 0.7, ease: 'power3.out', delay: 0.25 });
       }
       if (mobileNav) {
         gsap.to(mobileNav, { y: 0, opacity: 1, duration: 0.7, ease: 'power3.out', delay: 0.1 });
@@ -709,24 +719,29 @@ const Navbar: React.FC<NavbarProps> = ({ hamburgerOnly = false }) => {
         >
           <div className="w-full px-6 sm:px-8 md:px-12 lg:px-16 flex justify-between items-center">
             <NavbarBrand logoRef={logoRef} handleLinkClick={handleLinkClick} />
-            <ul
-              ref={linksContainerRef}
-              className="flex gap-6 text-charcoal text-[15px] font-sans font-medium tracking-tight rounded-full border border-black/[0.06] bg-cream/55 backdrop-blur-xl backdrop-saturate-150 px-7 py-2.5 shadow-[0_8px_30px_-12px_rgba(17,16,14,0.25)]"
-            >
-              {links.filter((l) => !l.menuOnly).map((link) => (
-                <AnimatedLink key={link.href}>
-                  <a
-                    href={withBasePath(link.href)}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      handleLinkClick(link.href);
-                    }}
-                  >
-                    {link.name}
-                  </a>
-                </AnimatedLink>
-              ))}
-            </ul>
+            <div className="flex items-center gap-3">
+              <ul
+                ref={linksContainerRef}
+                className="flex gap-6 text-charcoal text-[15px] font-sans font-medium tracking-tight rounded-full border border-black/[0.06] bg-cream/55 backdrop-blur-xl backdrop-saturate-150 px-7 py-2.5 shadow-[0_8px_30px_-12px_rgba(17,16,14,0.25)]"
+              >
+                {links.filter((l) => !l.menuOnly).map((link) => (
+                  <AnimatedLink key={link.href}>
+                    <a
+                      href={withBasePath(link.href)}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        handleLinkClick(link.href);
+                      }}
+                    >
+                      {link.name}
+                    </a>
+                  </AnimatedLink>
+                ))}
+              </ul>
+              <div ref={soundNavRef}>
+                <SoundToggle variant="nav" />
+              </div>
+            </div>
           </div>
         </nav>
       )}

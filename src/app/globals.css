@@ -66,7 +66,8 @@
 
   .film-grain,
   .arrow-pulse,
-  .stamp-disc {
+  .stamp-disc,
+  .sound-eq-bar {
     animation: none !important;
   }
 
@@ -326,4 +327,33 @@ dialog.work-dialog[open] {
   dialog.work-dialog[open] {
     transition: none;
   }
+}
+
+@keyframes soundEqBounce {
+  0%, 100% { transform: scaleY(0.32); }
+  50% { transform: scaleY(1); }
+}
+
+.sound-eq-bar {
+  transform-origin: bottom center;
+  animation: soundEqBounce 0.9s ease-in-out infinite;
+}
+
+.sound-eq-bar-2 {
+  animation-duration: 0.72s;
+}
+
+.sound-eq-bar-3 {
+  animation-duration: 1.05s;
+}
+
+.sound-eq-bar-4 {
+  animation-duration: 0.82s;
+}
+
+body.menu-open .floating-sound-toggle,
+body.modal-open .floating-sound-toggle,
+body:has(dialog:modal) .floating-sound-toggle {
+  opacity: 0 !important;
+  pointer-events: none !important;
 }

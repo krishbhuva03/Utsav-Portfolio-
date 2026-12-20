@@ -129,6 +129,7 @@ const AnimatedButton: React.FC<AnimatedButtonProps> = ({
     <div ref={containerRef} className="inline-flex justify-center items-center md:p-8 md:-m-8 pointer-events-auto">
       <Component
         ref={buttonRef}
+        data-sound="cta"
         onClick={onClick}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleButtonMouseLeave}

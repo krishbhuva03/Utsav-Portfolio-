@@ -1,32 +1,41 @@
-export const safeSessionStorage = {
-  getItem(key: string): string | null {
-    try {
-      if (typeof window !== 'undefined' && window.sessionStorage) {
-        return window.sessionStorage.getItem(key);
-      }
-    } catch (e) {
-      console.warn(`[sessionStorage] Failed to get key "${key}":`, e);
-    }
-    return null;
-  },
+type StorageKind = 'sessionStorage' | 'localStorage';
 
-  setItem(key: string, value: string): void {
-    try {
-      if (typeof window !== 'undefined' && window.sessionStorage) {
-        window.sessionStorage.setItem(key, value);
-      }
-    } catch (e) {
-      console.warn(`[sessionStorage] Failed to set key "${key}":`, e);
-    }
-  },
+function createSafeStorage(kind: StorageKind) {
+  const getStore = (): Storage | null => {
+    if (typeof window === 'undefined') return null;
+    return window[kind] ?? null;
+  };
 
-  removeItem(key: string): void {
-    try {
-      if (typeof window !== 'undefined' && window.sessionStorage) {
-        window.sessionStorage.removeItem(key);
+  return {
+    getItem(key: string): string | null {
+      try {
+        const store = getStore();
+        return store ? store.getItem(key) : null;
+      } catch (e) {
+        console.warn(`[${kind}] Failed to get key "${key}":`, e);
       }
-    } catch (e) {
-      console.warn(`[sessionStorage] Failed to remove key "${key}":`, e);
-    }
-  },
-};
+      return null;
+    },
+
+    setItem(key: string, value: string): void {
+      try {
+        const store = getStore();
+        if (store) store.setItem(key, value);
+      } catch (e) {
+        console.warn(`[${kind}] Failed to set key "${key}":`, e);
+      }
+    },
+
+    removeItem(key: string): void {
+      try {
+        const store = getStore();
+        if (store) store.removeItem(key);
+      } catch (e) {
+        console.warn(`[${kind}] Failed to remove key "${key}":`, e);
+      }
+    },
+  };
+}
+
+export const safeSessionStorage = createSafeStorage('sessionStorage');
+export const safeLocalStorage = createSafeStorage('localStorage');

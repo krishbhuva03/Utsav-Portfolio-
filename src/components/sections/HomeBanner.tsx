@@ -64,6 +64,7 @@ const StampBadge = ({ onClick }: { onClick: () => void }) => (
   <Magnetic strength={0.35}>
     <button
       type="button"
+      data-sound="cta"
       onClick={onClick}
       aria-label="Scroll to contact section"
       className="group relative w-28 h-28 lg:w-36 lg:h-36 rounded-full grid place-items-center select-none"
