@@ -6,6 +6,8 @@ import { SoundProvider } from '@/components/providers/SoundProvider';
 import SoundToggle from '@/components/shared/SoundToggle';
 import GlobalPreloader from '@/components/shared/GlobalPreloader';
 import CustomCursor from '@/components/shared/CustomCursor';
+import SpotlightTracker from '@/components/shared/SpotlightTracker';
+import CommandPalette from '@/components/shared/CommandPalette';
 import Providers from './providers';
 
 declare global {
@@ -58,8 +60,9 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
 
   return (
     <SoundProvider>
-      <div className="film-grain pointer-events-none" aria-hidden="true" />
+      <div className="film-grain pointer-events-none print:hidden" aria-hidden="true" />
       {showCursor && <CustomCursor />}
+      <SpotlightTracker />
 
       {!instantDone && isLoading && (
         <GlobalPreloader onReveal={handleReveal} onComplete={handleExitComplete} />
@@ -67,6 +70,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
 
       <SmoothScrollProvider>
         <Providers>{children}</Providers>
+        <CommandPalette />
       </SmoothScrollProvider>
 
       <SoundToggle variant="floating" />

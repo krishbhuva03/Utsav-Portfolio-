@@ -1,10 +1,13 @@
 'use client';
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import Image from 'next/image';
 import { Link } from 'next-transition-router';
-import { ArrowUpRight, X } from 'lucide-react';
+import { ArrowUpRight, Award, GraduationCap, X } from 'lucide-react';
 import { gsap, ScrollTrigger, useGSAP } from '@/lib/gsap';
 import { ExperienceEntry, MILESTONES, WORK_EXPERIENCE } from '@/lib/experience';
+import { withBasePath } from '@/lib/site';
+import SectionWatermark from '@/components/ui/SectionWatermark';
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
@@ -68,6 +71,48 @@ function getSafePathLength(path: SVGPathElement | null, fallback: number): numbe
   }
 }
 
+function getSafePointAtLength(path: SVGPathElement, length: number): { x: number; y: number } | null {
+  try {
+    const pt = path.getPointAtLength(length);
+    return Number.isFinite(pt.x) && Number.isFinite(pt.y) ? { x: pt.x, y: pt.y } : null;
+  } catch {
+    return null;
+  }
+}
+
+function MilestoneIcon({ category }: { category: ExperienceEntry['category'] }) {
+  const Icon = category === 'Education' ? GraduationCap : Award;
+  return (
+    <div
+      aria-hidden="true"
+      className="relative shrink-0 grid place-items-center w-10 h-10 rounded-xl border border-white/[0.12] bg-surface text-cream/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-all duration-300 group-hover:border-accent/60 group-hover:bg-accent/10 group-hover:text-accent"
+    >
+      <Icon className="w-[18px] h-[18px]" strokeWidth={1.75} />
+    </div>
+  );
+}
+
+function CompanyWordmark({ entry }: { entry: ExperienceEntry }) {
+  if (!entry.logo) return null;
+  return (
+    <div className="mb-3 flex items-center gap-2.5">
+      <Image
+        src={withBasePath(entry.logo.src)}
+        alt={entry.logo.wordmarkText ? '' : entry.logo.alt}
+        width={entry.logo.width}
+        height={entry.logo.height}
+        decoding="async"
+        className={`${entry.logo.className} object-contain object-left opacity-95 transition-opacity duration-300 group-hover:opacity-100`}
+      />
+      {entry.logo.wordmarkText && (
+        <span className="font-display font-semibold tracking-[-0.03em] text-lg sm:text-[21px] leading-none text-cream/95 transition-colors duration-300 group-hover:text-cream">
+          {entry.logo.wordmarkText}
+        </span>
+      )}
+    </div>
+  );
+}
+
 export default function WorkExperience() {
   const sectionRef = useRef<HTMLDivElement>(null);
   const timelineRef = useRef<HTMLDivElement>(null);
@@ -75,7 +120,9 @@ export default function WorkExperience() {
   const basePathRef = useRef<SVGPathElement>(null);
   const glowAuraPathRef = useRef<SVGPathElement>(null);
   const glowPathRef = useRef<SVGPathElement>(null);
+  const sparkGroupRef = useRef<SVGGElement>(null);
   const mobileGlowRef = useRef<HTMLDivElement>(null);
+  const mobileSparkRef = useRef<HTMLSpanElement>(null);
   const bulbAnchorRefs = useRef<(HTMLDivElement | null)[]>([]);
   const hasDrawnBaseRef = useRef(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -83,7 +130,9 @@ export default function WorkExperience() {
   const [selected, setSelected] = useState<ExperienceEntry | null>(null);
   const [geometry, setGeometry] = useState<ThreadGeometry | null>(null);
   const rawGradientId = useId();
-  const threadGradientId = `work-thread-${rawGradientId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const safeIdSuffix = rawGradientId.replace(/[^a-zA-Z0-9_-]/g, '');
+  const threadGradientId = `work-thread-${safeIdSuffix}`;
+  const sparkGradientId = `work-spark-${safeIdSuffix}`;
 
   useIsomorphicLayoutEffect(() => {
     const container = timelineRef.current;
@@ -296,13 +345,38 @@ export default function WorkExperience() {
         ) as SVGPathElement[];
 
         if (svgVisible && glowPaths.length > 0 && totalSpanY > 0) {
-          const totalLen = getSafePathLength(glowPaths[0], runningLen);
+          const primaryGlowPath = glowPathRef.current ?? glowPaths[0];
+          const sparkGroup = sparkGroupRef.current;
+          const totalLen = getSafePathLength(primaryGlowPath, runningLen);
           const scaleFactor = runningLen > 0 ? totalLen / runningLen : 1;
           gsap.set(glowPaths, {
             strokeDasharray: totalLen,
             strokeDashoffset: totalLen,
             opacity: 1,
           });
+          if (sparkGroup) {
+            sparkGroup.style.opacity = '0';
+          }
+
+          const updateSpark = (progress: number) => {
+            if (!sparkGroup) return;
+            const rawOffset = Number(gsap.getProperty(primaryGlowPath, 'strokeDashoffset'));
+            const currentOffset = Number.isFinite(rawOffset)
+              ? rawOffset
+              : totalLen * (1 - progress);
+            const drawnLen = Math.max(0, Math.min(totalLen, totalLen - currentOffset));
+            const pt = getSafePointAtLength(primaryGlowPath, drawnLen);
+            if (!pt) {
+              sparkGroup.style.opacity = '0';
+              return;
+            }
+            sparkGroup.setAttribute('transform', `translate(${pt.x.toFixed(2)} ${pt.y.toFixed(2)})`);
+            const fade =
+              progress <= 0.002 || progress >= 0.998
+                ? 0
+                : Math.min(1, progress / 0.04, (1 - progress) / 0.04);
+            sparkGroup.style.opacity = fade.toFixed(3);
+          };
 
           const threadTl = gsap.timeline({
             scrollTrigger: {
@@ -311,6 +385,8 @@ export default function WorkExperience() {
               endTrigger: anchors[anchors.length - 1],
               end: 'center 65%',
               scrub: 0.15,
+              onUpdate: (self) => updateSpark(self.progress),
+              onRefresh: (self) => updateSpark(self.progress),
             },
           });
 
@@ -323,22 +399,42 @@ export default function WorkExperience() {
               ease: 'none',
             });
           }
+          threadTl.eventCallback('onUpdate', () => {
+            const p = threadTl.progress();
+            updateSpark(p);
+          });
         }
 
         if (mobileGlowRef.current) {
+          const mobileGlowEl = mobileGlowRef.current;
+          const mobileSpark = mobileSparkRef.current;
+          const mobileSpanY = Math.max(0, totalSpanY);
+          const updateMobileSpark = () => {
+            if (!mobileSpark) return;
+            const rawScale = Number(gsap.getProperty(mobileGlowEl, 'scaleY'));
+            const progress = Number.isFinite(rawScale) ? Math.max(0, Math.min(1, rawScale)) : 0;
+            mobileSpark.style.transform = `translate(-50%, ${(progress * mobileSpanY).toFixed(1)}px)`;
+            const fade =
+              progress <= 0.002 || progress >= 0.998
+                ? 0
+                : Math.min(1, progress / 0.04, (1 - progress) / 0.04);
+            mobileSpark.style.opacity = fade.toFixed(3);
+          };
           gsap.fromTo(
-            mobileGlowRef.current,
+            mobileGlowEl,
             { scaleY: 0, opacity: 1 },
             {
               scaleY: 1,
               opacity: 1,
               ease: 'none',
+              onUpdate: updateMobileSpark,
               scrollTrigger: {
                 trigger: anchors[0],
                 start: 'center 65%',
                 endTrigger: anchors[anchors.length - 1],
                 end: 'center 65%',
                 scrub: 0.15,
+                onRefresh: updateMobileSpark,
               },
             },
           );
@@ -401,6 +497,27 @@ export default function WorkExperience() {
       if (scrollBodyRef.current) {
         scrollBodyRef.current.scrollTop = 0;
       }
+      const bars = scrollBodyRef.current?.querySelectorAll<HTMLElement>('[data-bar-target]');
+      if (bars?.length) {
+        const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (prefersReduced) {
+          bars.forEach((bar) => {
+            bar.style.width = `${bar.dataset.barTarget}%`;
+          });
+        } else {
+          gsap.fromTo(
+            bars,
+            { width: '0%' },
+            {
+              width: (_i, el: HTMLElement) => `${el.dataset.barTarget ?? 0}%`,
+              duration: 0.75,
+              ease: 'power3.out',
+              stagger: 0.06,
+              delay: 0.08,
+            },
+          );
+        }
+      }
     } else if (dialog.open) {
       dialog.close();
     }
@@ -457,18 +574,21 @@ export default function WorkExperience() {
 
   return (
     <div ref={sectionRef} id="experience" className="pt-12 md:pt-20 border-t border-white/10">
-      <div className="mb-12 md:mb-16">
-        <h3 className="font-display text-[clamp(2.5rem,7vw,6.5rem)] font-semibold tracking-[-0.045em] leading-[0.95] text-light">
-          <span className="experience-word inline-block overflow-hidden align-top">
-            <span className="block">Work</span>
-          </span>{' '}
-          <span className="experience-word inline-block overflow-hidden align-top">
-            <span className="serif-accent block normal-case tracking-[-0.05em] text-accent">experience.</span>
-          </span>
-        </h3>
-        <p className="mt-4 max-w-2xl font-sans text-sm sm:text-base text-gray-soft">
-          8+ years across banking and enterprise platforms. Click any role to inspect full responsibilities, metrics, and architecture.
-        </p>
+      <div className="relative mb-12 md:mb-16">
+        <SectionWatermark index="02" word="career" />
+        <div className="relative z-10">
+          <h3 className="font-display text-[clamp(2.5rem,7vw,6.5rem)] font-semibold tracking-[-0.045em] leading-[0.95] text-light">
+            <span className="experience-word inline-block overflow-hidden align-top">
+              <span className="block">Work</span>
+            </span>{' '}
+            <span className="experience-word inline-block overflow-hidden align-top">
+              <span className="serif-accent block normal-case tracking-[-0.05em] text-accent">experience.</span>
+            </span>
+          </h3>
+          <p className="mt-4 max-w-2xl font-sans text-sm sm:text-base text-gray-soft">
+            8+ years across banking and enterprise platforms. Click any role to inspect full responsibilities, metrics, and architecture.
+          </p>
+        </div>
       </div>
 
       <div ref={timelineRef} className="relative mx-auto max-w-6xl">
@@ -485,23 +605,35 @@ export default function WorkExperience() {
           }
         />
         {geometry && (
-          <div
-            ref={mobileGlowRef}
-            aria-hidden="true"
-            className="pointer-events-none absolute left-[11px] sm:left-[13px] w-[2px] origin-top rounded-full md:hidden"
-            style={{
-              top: `${geometry.nodeYs[0]}px`,
-              height: `${Math.max(0, geometry.nodeYs[geometry.nodeYs.length - 1] - geometry.nodeYs[0])}px`,
-              background: 'linear-gradient(180deg, #FFE0B2 0%, #FF4D2E 50%, #FF7A5C 100%)',
-              boxShadow: '0 0 10px rgba(255, 77, 46, 0.55)',
-            }}
-          />
+          <>
+            <div
+              ref={mobileGlowRef}
+              aria-hidden="true"
+              className="pointer-events-none absolute left-[11px] sm:left-[13px] w-[2px] origin-top rounded-full md:hidden"
+              style={{
+                top: `${geometry.nodeYs[0]}px`,
+                height: `${Math.max(0, geometry.nodeYs[geometry.nodeYs.length - 1] - geometry.nodeYs[0])}px`,
+                background: 'linear-gradient(180deg, #FFE0B2 0%, #FF4D2E 50%, #FF7A5C 100%)',
+                boxShadow: '0 0 10px rgba(255, 77, 46, 0.55)',
+              }}
+            />
+            <span
+              ref={mobileSparkRef}
+              aria-hidden="true"
+              className="pointer-events-none absolute left-[12px] sm:left-[14px] -mt-[4px] h-2 w-2 rounded-full opacity-0 md:hidden will-change-transform"
+              style={{
+                top: `${geometry.nodeYs[0]}px`,
+                background: 'radial-gradient(circle, #FFFDF7 0%, #FFD9A0 42%, #FF4D2E 100%)',
+                boxShadow: '0 0 12px 2px rgba(255, 77, 46, 0.85)',
+              }}
+            />
+          </>
         )}
         {geometry && (
           <svg
             ref={svgRef}
             aria-hidden="true"
-            className="pointer-events-none absolute left-[88px] top-0 hidden w-[40px] md:block"
+            className="pointer-events-none absolute left-[88px] top-0 hidden w-[40px] overflow-visible md:block"
             style={{ height: `${geometry.height}px` }}
             viewBox={`0 0 40 ${geometry.height}`}
           >
@@ -518,6 +650,12 @@ export default function WorkExperience() {
                 <stop offset="45%" stopColor="#FF4D2E" />
                 <stop offset="100%" stopColor="#FF8A65" />
               </linearGradient>
+              <radialGradient id={sparkGradientId} cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor="#FFFDF7" stopOpacity="1" />
+                <stop offset="28%" stopColor="#FFD9A0" stopOpacity="0.88" />
+                <stop offset="60%" stopColor="#FF4D2E" stopOpacity="0.45" />
+                <stop offset="100%" stopColor="#FF4D2E" stopOpacity="0" />
+              </radialGradient>
             </defs>
             <path
               ref={basePathRef}
@@ -543,10 +681,15 @@ export default function WorkExperience() {
               strokeWidth="2"
               strokeLinecap="round"
             />
+            <g ref={sparkGroupRef} style={{ opacity: 0 }}>
+              <circle r="11" fill={`url(#${sparkGradientId})`} />
+              <circle r="4.5" fill="#FF7A5C" opacity="0.65" />
+              <circle r="2.2" fill="#FFFDF7" />
+            </g>
           </svg>
         )}
 
-        <div className="flex flex-col gap-7 md:gap-10">
+        <div data-spotlight-group className="flex flex-col gap-7 md:gap-10">
           {WORK_EXPERIENCE.map((item, idx) => {
             const num = String(idx + 1).padStart(2, '0');
             return (
@@ -594,15 +737,16 @@ export default function WorkExperience() {
                 </div>
 
                 <div className="timeline-content min-w-0 md:pl-5">
-                  <div className="group relative rounded-[1.5rem] md:rounded-[2rem] border border-white/[0.08] bg-surface-card/85 p-5 sm:p-7 md:p-8 text-left transition-all duration-300 hover:border-accent/50 hover:bg-surface-float/90 shadow-[0_24px_60px_-34px_rgba(0,0,0,0.9)]">
+                  <div className="spotlight-card group relative overflow-hidden rounded-[1.5rem] md:rounded-[2rem] border border-white/[0.08] bg-surface-card/85 p-5 sm:p-7 md:p-8 text-left transition-all duration-300 hover:border-accent/40 hover:bg-surface-float/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.07),0_24px_60px_-34px_rgba(0,0,0,0.9)]">
                     <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5 sm:gap-4">
                       <div className="min-w-0 flex-1">
+                        <CompanyWordmark entry={item} />
                         <span className="block font-mono text-[11px] uppercase tracking-[0.22em] text-accent">
                           <span className="md:hidden text-warm-light">{num} · </span>
                           {item.company}
                           <span className="text-warm-light"> · {item.period}</span>
                         </span>
-                        <h4 className="mt-2.5 font-display text-[clamp(1.45rem,2.8vw,2.45rem)] font-semibold tracking-[-0.035em] leading-[1.06] text-cream group-hover:text-white transition-colors">
+                        <h4 className="mt-2 font-display text-[clamp(1.45rem,2.8vw,2.45rem)] font-semibold tracking-[-0.035em] leading-[1.06] text-cream group-hover:text-white transition-colors">
                           {item.role}
                         </h4>
                         <p className="mt-1.5 font-mono text-xs text-gray-soft">{item.location}</p>
@@ -646,22 +790,27 @@ export default function WorkExperience() {
         <p className="mb-5 font-mono text-xs uppercase tracking-[0.24em] text-warm-light">
           Leadership, Recognition &amp; Education
         </p>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+        <div data-spotlight-group className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
           {MILESTONES.map((item) => (
             <article
               key={item.id}
-              className="group relative rounded-[1.75rem] border border-white/[0.08] bg-surface-card/75 p-6 sm:p-7 text-left transition-all duration-300 hover:border-accent/50 hover:bg-surface-float/90"
+              className="spotlight-card group relative overflow-hidden rounded-[1.75rem] border border-white/[0.08] bg-surface-card/75 p-6 sm:p-7 text-left transition-all duration-300 hover:border-accent/40 hover:bg-surface-float/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.07),0_24px_60px_-34px_rgba(0,0,0,0.85)]"
             >
-              <span className="block font-mono text-[11px] uppercase tracking-[0.22em] text-accent">
-                {item.category}
-                <span className="text-warm-light"> · {item.period}</span>
-              </span>
-              <h4 className="mt-3 font-display text-xl sm:text-2xl font-semibold tracking-[-0.03em] text-cream">
-                {item.role}
-              </h4>
-              <p className="mt-1.5 font-mono text-xs text-gray-soft">
-                {item.company} · {item.location}
-              </p>
+              <div className="flex items-start gap-3.5">
+                <MilestoneIcon category={item.category} />
+                <div className="min-w-0 flex-1">
+                  <span className="block font-mono text-[11px] uppercase tracking-[0.22em] text-accent">
+                    {item.category}
+                    <span className="text-warm-light"> · {item.period}</span>
+                  </span>
+                  <h4 className="mt-2 font-display text-xl sm:text-2xl font-semibold tracking-[-0.03em] text-cream">
+                    {item.role}
+                  </h4>
+                  <p className="mt-1 font-mono text-xs text-gray-soft">
+                    {item.company} · {item.location}
+                  </p>
+                </div>
+              </div>
               <p className="mt-4 border-t border-white/10 pt-4 font-sans text-sm leading-relaxed text-light/80">
                 {item.coreSummary}
               </p>
@@ -689,13 +838,20 @@ export default function WorkExperience() {
         {selected && (
           <div data-lenis-prevent className="flex flex-col max-h-[calc(88dvh-2px)] overflow-hidden">
             <div className="shrink-0 flex items-start justify-between gap-4 border-b border-white/10 bg-surface px-5 py-4 sm:px-8 sm:py-5">
-              <div className="min-w-0">
+              <div className="min-w-0 group">
+                {selected.logo ? (
+                  <CompanyWordmark entry={selected} />
+                ) : (
+                  <div className="mb-3">
+                    <MilestoneIcon category={selected.category} />
+                  </div>
+                )}
                 <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-accent">
                   {selected.category} <span className="text-warm-light">· {selected.period}</span>
                 </p>
                 <h1
                   id="work-dialog-title"
-                  className="mt-2 font-display text-2xl sm:text-3xl font-semibold tracking-[-0.03em] text-cream leading-tight"
+                  className="mt-1.5 font-display text-2xl sm:text-3xl font-semibold tracking-[-0.03em] text-cream leading-tight"
                 >
                   {selected.role}
                 </h1>
@@ -735,6 +891,72 @@ export default function WorkExperience() {
                       </p>
                     </div>
                   ))}
+                </div>
+              )}
+
+              {selected.comparisons && selected.comparisons.length > 0 && (
+                <div>
+                  <h2 className="font-mono text-xs uppercase tracking-[0.22em] text-warm-light mb-3.5">
+                    Before &rarr; After Benchmarks
+                  </h2>
+                  <div className="space-y-3">
+                    {selected.comparisons.map((comp) => (
+                      <div
+                        key={comp.label}
+                        className="rounded-2xl border border-white/[0.07] bg-surface-card p-4"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+                          <div className="min-w-0">
+                            <p className="font-display text-sm sm:text-[15px] font-semibold text-cream leading-tight">
+                              {comp.label}
+                            </p>
+                            {comp.detail && (
+                              <p className="mt-0.5 font-mono text-[11px] text-warm-light">
+                                {comp.detail}
+                              </p>
+                            )}
+                          </div>
+                          <span className="shrink-0 rounded-full border border-accent/35 bg-accent/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-accent">
+                            {comp.delta}
+                          </span>
+                        </div>
+
+                        <div className="space-y-2.5">
+                          <div className="grid grid-cols-[54px_1fr_auto] items-center gap-2.5">
+                            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-warm-light">
+                              Before
+                            </span>
+                            <div className="h-2 rounded-full bg-white/[0.06] overflow-hidden">
+                              <div
+                                data-bar-target={comp.beforePct}
+                                className="h-full rounded-full bg-warm-light/45"
+                                style={{ width: `${comp.beforePct}%` }}
+                              />
+                            </div>
+                            <span className="font-mono text-xs text-warm-light tabular-nums min-w-[4.75rem] text-right">
+                              {comp.beforeLabel}
+                            </span>
+                          </div>
+
+                          <div className="grid grid-cols-[54px_1fr_auto] items-center gap-2.5">
+                            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-accent">
+                              After
+                            </span>
+                            <div className="h-2 rounded-full bg-white/[0.06] overflow-hidden">
+                              <div
+                                data-bar-target={comp.afterPct}
+                                className="h-full rounded-full bg-gradient-to-r from-accent-deep via-accent to-accent-light shadow-[0_0_12px_rgba(255,77,46,0.35)]"
+                                style={{ width: `${comp.afterPct}%` }}
+                              />
+                            </div>
+                            <span className="font-mono text-xs font-semibold text-cream tabular-nums min-w-[4.75rem] text-right">
+                              {comp.afterLabel}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
 

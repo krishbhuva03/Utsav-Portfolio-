@@ -106,12 +106,49 @@ export default function HeroAurora() {
     };
   }, [reduced]);
 
+const GRID_TICKS = [
+  { left: '8.333%', label: '01' },
+  { left: '25%', label: '02' },
+  { left: '41.666%', label: '18.52°N' },
+  { left: '58.333%', label: '73.85°E' },
+  { left: '75%', label: '05' },
+  { left: '91.666%', label: '06' },
+] as const;
+
+const GRID_CROSSHAIRS = [
+  { left: '8.333%', top: '34%' },
+  { left: '25%', top: '70%' },
+  { left: '75%', top: '70%' },
+  { left: '91.666%', top: '34%' },
+] as const;
+
   return (
     <div ref={rootRef} aria-hidden="true" className="hero-aurora absolute inset-0 z-0 overflow-hidden pointer-events-none">
       <div ref={sunRef} className="ha-blob ha-sun" />
       <div ref={amberRef} className="ha-blob ha-amber" />
       <div ref={roseRef} className="ha-blob ha-rose" />
       <div className="ha-grid" />
+      <div className="ha-ticks">
+        {GRID_TICKS.map((tick) => (
+          <span key={tick.left} style={{ left: tick.left }}>
+            {tick.label}
+          </span>
+        ))}
+      </div>
+      <div className="ha-crosshairs">
+        {GRID_CROSSHAIRS.map((pt) => (
+          <svg
+            key={`${pt.left}-${pt.top}`}
+            viewBox="0 0 11 11"
+            fill="none"
+            className="ha-cross"
+            style={{ left: pt.left, top: pt.top }}
+          >
+            <path d="M5.5 0V11M0 5.5H11" stroke="currentColor" strokeWidth="1" />
+          </svg>
+        ))}
+      </div>
+      <div className="ha-vignette" />
       <div className="ha-grain film-grain-static" />
     </div>
   );

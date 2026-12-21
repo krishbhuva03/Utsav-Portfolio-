@@ -3,8 +3,26 @@ export interface ExperienceMetric {
   label: string;
 }
 
+export interface ExperienceComparison {
+  label: string;
+  beforeLabel: string;
+  afterLabel: string;
+  beforePct: number;
+  afterPct: number;
+  delta: string;
+  detail?: string;
+}
+
 export interface ExperienceEntry {
   id: string;
+  logo?: {
+    src: string;
+    alt: string;
+    width: number;
+    height: number;
+    className: string;
+    wordmarkText?: string;
+  };
   category: 'Work Experience' | 'Leadership & Recognition' | 'Education';
   yearBadge: string;
   period: string;
@@ -14,6 +32,7 @@ export interface ExperienceEntry {
   coreSummary: string;
   coreHighlights: string[];
   metrics: ExperienceMetric[];
+  comparisons?: ExperienceComparison[];
   bullets: string[];
   tech: string[];
 }
@@ -21,6 +40,14 @@ export interface ExperienceEntry {
 export const WORK_EXPERIENCE: ExperienceEntry[] = [
   {
     id: 'rocket-software',
+    logo: {
+      src: '/companies/rocket-software.png',
+      alt: 'Rocket Software logo',
+      width: 355,
+      height: 355,
+      className: 'h-7 sm:h-8 w-auto',
+      wordmarkText: 'Rocket Software',
+    },
     category: 'Work Experience',
     yearBadge: '2023–NOW',
     period: 'September 2023 – Present',
@@ -37,6 +64,35 @@ export const WORK_EXPERIENCE: ExperienceEntry[] = [
       { value: '3x Releases', label: 'Blue-Green without downtime' },
       { value: '100%', label: 'Faster turnaround via RAG/MCP' },
       { value: '85%+', label: 'Automated test coverage' },
+    ],
+    comparisons: [
+      {
+        label: 'Service Throughput',
+        beforeLabel: '70 TPS',
+        afterLabel: '120 TPS',
+        beforePct: 58,
+        afterPct: 100,
+        delta: '+70% TPS',
+        detail: 'Jetty → Netty migration',
+      },
+      {
+        label: 'p99 Latency',
+        beforeLabel: '300 ms',
+        afterLabel: '200 ms',
+        beforePct: 100,
+        afterPct: 67,
+        delta: '-33% p99',
+        detail: 'JMeter load tests',
+      },
+      {
+        label: 'Release Frequency',
+        beforeLabel: '1× baseline',
+        afterLabel: '3× faster',
+        beforePct: 33,
+        afterPct: 100,
+        delta: '3× cadence',
+        detail: 'Blue-Green · zero downtime',
+      },
     ],
     bullets: [
       'Designed and built backend microservices for Licensing and Notifications in Java 21/17 (Streams, Virtual Threads) and Spring Boot using multithreaded worker pools for parallel business-logic execution; migrated core services from Jetty to Netty, improving throughput by 70% from 70 to 120 TPS and lowering p99 latency from 300 ms to 200 ms validated via JMeter load tests.',
@@ -84,6 +140,13 @@ export const WORK_EXPERIENCE: ExperienceEntry[] = [
   },
   {
     id: 'credit-suisse',
+    logo: {
+      src: '/companies/credit-suisse.svg',
+      alt: 'Credit Suisse logo',
+      width: 648,
+      height: 83,
+      className: 'h-[22px] sm:h-[26px] w-auto',
+    },
     category: 'Work Experience',
     yearBadge: '2021–23',
     period: 'November 2021 – August 2023',
@@ -100,6 +163,35 @@ export const WORK_EXPERIENCE: ExperienceEntry[] = [
       { value: '-30% RAM', label: 'JVM memory footprint reduction' },
       { value: '+45% TPS', label: 'Throughput gain via tuning' },
       { value: '200+', label: 'OWASP fixes (SonarQube A-grade)' },
+    ],
+    comparisons: [
+      {
+        label: 'Avg Database Query Time',
+        beforeLabel: '80 ms',
+        afterLabel: '50 ms',
+        beforePct: 100,
+        afterPct: 63,
+        delta: '-40% latency',
+        detail: 'PostgreSQL, DB2 & Redis indexing',
+      },
+      {
+        label: 'JVM Memory Footprint',
+        beforeLabel: '100% baseline',
+        afterLabel: '70% used',
+        beforePct: 100,
+        afterPct: 70,
+        delta: '-30% RAM',
+        detail: 'Heap & GC tuning · 0 OOM',
+      },
+      {
+        label: 'Processing Throughput',
+        beforeLabel: '100% baseline',
+        afterLabel: '145%',
+        beforePct: 69,
+        afterPct: 100,
+        delta: '+45% TPS',
+        detail: 'Lock-free concurrency',
+      },
     ],
     bullets: [
       'Built and owned Java, Spring Boot, and Spring Batch services for trade processing workflows covering real-time validation, limits management, settlement, and exception handling across 300K+ daily financial events with peak burst TPS of 150, using Drools business rules and multithreaded worker execution.',
@@ -130,6 +222,13 @@ export const WORK_EXPERIENCE: ExperienceEntry[] = [
   },
   {
     id: 'factset',
+    logo: {
+      src: '/companies/factset.svg',
+      alt: 'FactSet logo',
+      width: 409,
+      height: 79,
+      className: 'h-[18px] sm:h-[21px] w-auto',
+    },
     category: 'Work Experience',
     yearBadge: '2020–21',
     period: 'May 2020 – November 2021',
@@ -143,6 +242,17 @@ export const WORK_EXPERIENCE: ExperienceEntry[] = [
       { value: '2M+ / day', label: 'Financial market data events' },
       { value: '-50% RAM', label: 'API memory footprint cut' },
       { value: '<200ms', label: 'React/TS micro-frontend render' },
+    ],
+    comparisons: [
+      {
+        label: 'API Memory Footprint',
+        beforeLabel: '100% baseline',
+        afterLabel: '50% used',
+        beforePct: 100,
+        afterPct: 50,
+        delta: '-50% RAM',
+        detail: 'Profiling + Caffeine & Redis',
+      },
     ],
     bullets: [
       'Built and scaled Java and Spring Boot REST microservices on Linux, Docker, and Kubernetes behind Nginx and Apache Tomcat, serving 2M+ daily financial market data events with automated Maven and Jenkins Groovy CI/CD pipelines and JMeter/API regression suites.',
@@ -169,6 +279,13 @@ export const WORK_EXPERIENCE: ExperienceEntry[] = [
   },
   {
     id: 'epam',
+    logo: {
+      src: '/companies/epam.png',
+      alt: 'EPAM Systems logo',
+      width: 250,
+      height: 88,
+      className: 'h-[25px] sm:h-[29px] w-auto',
+    },
     category: 'Work Experience',
     yearBadge: '2018–20',
     period: 'September 2018 – May 2020',

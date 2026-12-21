@@ -9,9 +9,10 @@ import { useHandleLinkClick } from '@/lib/navigation';
 import { site, socials, navLinks, withBasePath } from '@/lib/site';
 import Link from 'next/link';
 import Lenis from 'lenis';
-import { Copyright } from 'lucide-react';
+import BrandMark from '@/components/ui/BrandMark';
 import Magnetic from '@/components/ui/Magnetic';
 import SoundToggle from '@/components/shared/SoundToggle';
+import ScrollIndicator from '@/components/shared/ScrollIndicator';
 
 interface MagneticHamburgerButtonProps {
   isOpen: boolean;
@@ -134,8 +135,8 @@ const NavbarBrand: React.FC<NavbarBrandProps> = ({ logoRef, handleLinkClick }) =
         className="group flex items-center cursor-pointer select-none py-1 text-warm"
         aria-label={`${site.name} Home`}
       >
-        <div className="transition-transform duration-500 ease-in-expo group-hover:rotate-[360deg] flex items-center justify-center">
-          <Copyright className="w-[18px] h-[18px]" />
+        <div className="transition-transform duration-500 ease-in-expo group-hover:scale-105 group-hover:-rotate-3 flex items-center justify-center">
+          <BrandMark variant="dark" size={28} />
         </div>
         <div className="relative ms-2 flex items-center whitespace-nowrap text-warm text-lg font-sans tracking-wide font-medium leading-none">
           <span>utsav</span>
@@ -437,7 +438,21 @@ const FullscreenMenu: React.FC<FullscreenMenuProps> = ({ isOpen, onClose, handle
           />
 
           <div className="flex justify-between items-center px-6 sm:px-10 md:px-14 pr-20 sm:pr-24 md:pr-28 h-20 border-b border-elevated-dark">
-            <span className="hidden min-[380px]:inline text-gray-soft font-mono text-xs tracking-widest uppercase">Navigation</span>
+            <div className="flex items-center gap-3">
+              <span className="hidden min-[380px]:inline text-gray-soft font-mono text-xs tracking-widest uppercase">Navigation</span>
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  window.setTimeout(() => {
+                    window.dispatchEvent(new CustomEvent('open-command-palette'));
+                  }, 180);
+                }}
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-elevated-dark/70 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-gray-soft hover:border-accent/50 hover:text-cream transition-colors cursor-pointer"
+              >
+                <kbd className="text-cream/85">⌘K</kbd>
+              </button>
+            </div>
             <SoundToggle variant="menu" />
           </div>
 
@@ -771,6 +786,12 @@ const Navbar: React.FC<NavbarProps> = ({ hamburgerOnly = false }) => {
           </div>
         </nav>
       )}
+
+      <ScrollIndicator
+        showSectionPill={!hamburgerOnly}
+        hidden={isTransitioning || isMenuOpen}
+        onPillClick={toggleMenu}
+      />
 
       <div
         ref={hamburgerRef}
