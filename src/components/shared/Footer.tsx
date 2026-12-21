@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import AnimatedLink from '@/components/ui/AnimateLink';
+import BrandMark from '@/components/ui/BrandMark';
 import Magnetic from '@/components/ui/Magnetic';
 import { FaArrowUp } from 'react-icons/fa';
 import { useHandleLinkClick } from '@/lib/navigation';
@@ -60,12 +61,13 @@ const Footer = () => {
   };
 
   return (
-    <footer ref={footerRef} className="relative z-30 bg-ink border-t border-border-subtle px-6 sm:px-8 md:px-12 py-12 md:py-16">
+    <footer ref={footerRef} className="relative z-30 bg-ink border-t border-border-subtle px-6 sm:px-8 md:px-12 pt-12 md:pt-16 pb-14 md:pb-18">
       <div className="max-w-7xl mx-auto">
         <p aria-hidden="true" className="mb-6 md:mb-8 select-none font-display font-semibold tracking-[-0.06em] leading-[0.95] whitespace-nowrap text-[clamp(1.5rem,11.4vw,11.5rem)] text-light/90">
           {site.firstName} <span className="serif-accent text-accent">{site.lastName}</span>
         </p>
-        <div className="mb-12 md:mb-16 -mt-2 md:-mt-4 flex items-center gap-5 md:gap-8">
+        <div className="mb-12 md:mb-16 -mt-2 md:-mt-4 flex items-center gap-4 md:gap-6">
+          <BrandMark variant="light" size={32} />
           <span aria-hidden="true" className="h-px flex-1 bg-border-subtle" />
           <p className="font-mono text-[11px] sm:text-xs uppercase tracking-[0.22em] text-accent select-none text-right">
             Software Engineering Specialist · {site.location}
@@ -119,18 +121,31 @@ const Footer = () => {
           </div>
         </div>
 
-        <div className="flex justify-end">
-          <Magnetic strength={0.4}>
-            <button
-              onClick={scrollToTop}
-              className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-elevated-dark border border-border-subtler flex items-center justify-center text-gray-soft hover:text-accent hover:border-accent hover:bg-accent/10 transition-all duration-300 group"
-              aria-label="Scroll to top"
-            >
-              <FaArrowUp className="w-4 h-4 sm:w-5 sm:h-5 transform group-hover:-translate-y-1 transition-transform duration-300" />
-            </button>
-          </Magnetic>
+        <div className="flex items-center justify-between gap-4">
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent('open-command-palette'))}
+            className="hidden sm:inline-flex items-center gap-2 rounded-full border border-border-subtler bg-elevated-dark/70 px-3.5 py-2 font-mono text-[11px] uppercase tracking-[0.16em] text-gray-soft hover:border-accent/50 hover:text-cream transition-colors cursor-pointer"
+          >
+            <span>Quick Jump</span>
+            <kbd className="rounded border border-white/15 bg-surface px-1.5 py-0.5 text-[10px] text-cream/90">
+              ⌘K
+            </kbd>
+          </button>
+          <div className="ml-auto">
+            <Magnetic strength={0.4}>
+              <button
+                onClick={scrollToTop}
+                className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-elevated-dark border border-border-subtler flex items-center justify-center text-gray-soft hover:text-accent hover:border-accent hover:bg-accent/10 transition-all duration-300 group"
+                aria-label="Scroll to top"
+              >
+                <FaArrowUp className="w-4 h-4 sm:w-5 sm:h-5 transform group-hover:-translate-y-1 transition-transform duration-300" />
+              </button>
+            </Magnetic>
+          </div>
         </div>
       </div>
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-2 bg-accent" />
     </footer>
   );
 };

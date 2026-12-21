@@ -5,6 +5,8 @@ import { useRef } from 'react';
 import { gsap, useGSAP } from '@/lib/gsap';
 import ScrollWordReveal from '@/components/ui/ScrollWordReveal';
 import AnimatedHeading from '@/components/ui/AnimateHeading';
+import SectionWatermark from '@/components/ui/SectionWatermark';
+import ImpactMetrics from '@/components/sections/ImpactMetrics';
 import WorkExperience from '@/components/sections/WorkExperience';
 import { withBasePath } from '@/lib/site';
 
@@ -55,16 +57,19 @@ const About = () => {
         className="min-h-screen bg-ink text-light pt-24 pb-20 md:pt-32 md:pb-28 rounded-t-4xl overflow-hidden"
       >
         <div className="max-w-7xl mx-auto px-6 sm:px-8 md:px-12 lg:px-16">
-          <div className="mb-10 md:mb-20">
-            <AnimatedHeading
-              words={headingWords}
-              className="text-[clamp(2.5rem,7vw,6.5rem)] mb-4"
-            />
-            <ScrollWordReveal
-              text={descriptionText}
-              offset={['start 0.95', 'end 0.7']}
-              className="text-base sm:text-lg md:text-xl text-gray-soft font-sans leading-relaxed"
-            />
+          <div className="relative mb-10 md:mb-20">
+            <SectionWatermark index="01" word="about" />
+            <div className="relative z-10">
+              <AnimatedHeading
+                words={headingWords}
+                className="text-[clamp(2.5rem,7vw,6.5rem)] mb-4"
+              />
+              <ScrollWordReveal
+                text={descriptionText}
+                offset={['start 0.95', 'end 0.7']}
+                className="text-base sm:text-lg md:text-xl text-gray-soft font-sans leading-relaxed"
+              />
+            </div>
           </div>
 
           <div className="grid grid-cols-12 gap-6 md:gap-8 pb-16 md:pb-24 items-center">
@@ -95,6 +100,8 @@ const About = () => {
               </div>
             </div>
           </div>
+
+          <ImpactMetrics />
 
           <WorkExperience />
         </div>

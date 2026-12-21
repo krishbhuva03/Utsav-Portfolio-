@@ -1,27 +1,16 @@
 'use client';
 
 import React, { useRef, startTransition, useEffect } from 'react';
-import { usePathname } from 'next/navigation';
 import { gsap, ScrollTrigger } from '@/lib/gsap';
 import { TransitionRouter } from 'next-transition-router';
 import { useLenis } from '@/components/providers/SmoothScrollProvider';
 import Lenis from 'lenis';
-import { safeSessionStorage } from '@/utils/storage';
-import { stripBasePath } from '@/lib/site';
-
-const normalizePath = (p?: string) => {
-  if (!p) return '/';
-  const clean = stripBasePath(p.split(/[?#]/)[0]).replace(/\/+$/, '');
-  return clean || '/';
-};
 
 declare global {
   interface Window {
     __lenis?: Lenis;
   }
 }
-
-let _isCurtainCovering = false;
 
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -45,14 +34,7 @@ function restoreScroll(target: number, lenisInst: React.RefObject<Lenis | null> 
 export default function Providers({ children }: { children: React.ReactNode }) {
   const firstLayer = useRef<HTMLDivElement | null>(null);
   const secondLayer = useRef<HTMLDivElement | null>(null);
-  const scrollTargetRef = useRef<number>(0);
   const lenis = useLenis() as React.RefObject<Lenis | null> | null;
-  const pathname = usePathname();
-
-  const lenisRef = useRef(lenis);
-  useEffect(() => {
-    lenisRef.current = lenis;
-  }, [lenis]);
 
   useEffect(() => {
     if ('scrollRestoration' in history) {
@@ -60,109 +42,11 @@ export default function Providers({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  useEffect(() => {
-    if (pathname && pathname.startsWith('/projects/')) {
-      if (!history.state || history.state.isDummy !== true) {
-        history.pushState({ isDummy: true }, '', window.location.href);
-      }
-    }
-  }, [pathname]);
-
-  useEffect(() => {
-    const playCurtainIn = () => {
-      if (_isCurtainCovering) return;
-      _isCurtainCovering = true;
-      const lenisInst = lenisRef.current;
-      if (lenisInst?.current) lenisInst.current.stop();
-
-      const tl = gsap.timeline({
-        onComplete: () => {
-          history.back();
-          setTimeout(() => {
-            if (_isCurtainCovering) {
-              const savedScroll = safeSessionStorage.getItem('projects-scroll');
-              const target = savedScroll ? parseInt(savedScroll, 10) : 0;
-              playCurtainOut(target);
-            }
-          }, 1500);
-        },
-      });
-      tl.fromTo(firstLayer.current, { y: '100%' }, { y: '0%', duration: 0.45, ease: 'circ.inOut' })
-        .fromTo(secondLayer.current, { y: '100%' }, { y: '0%', duration: 0.45, ease: 'circ.inOut' }, '<50%');
-    };
-
-    const playCurtainOut = (target: number) => {
-      _isCurtainCovering = false;
-      const lenisInst = lenisRef.current;
-      if (lenisInst?.current) lenisInst.current.stop();
-      if (window.__lenis) window.__lenis.scrollTo(target, { immediate: true });
-      document.documentElement.scrollTop = target;
-      document.body.scrollTop = target;
-
-      let scrollLockActive = true;
-      const runScrollLock = () => {
-        if (!scrollLockActive) return;
-        document.documentElement.scrollTop = target;
-        document.body.scrollTop = target;
-        requestAnimationFrame(runScrollLock);
-      };
-      requestAnimationFrame(runScrollLock);
-
-      const tl = gsap.timeline({
-        onComplete: () => {
-          if (window.__lenis) window.__lenis.scrollTo(target, { immediate: true });
-          document.documentElement.scrollTop = target;
-          document.body.scrollTop = target;
-          setTimeout(() => {
-            scrollLockActive = false;
-            restoreScroll(target, lenisInst);
-          }, 16);
-        },
-      });
-
-      tl.fromTo(secondLayer.current, { y: '0%' }, { y: '-100%', duration: 0.45, ease: 'circ.inOut' })
-        .fromTo(firstLayer.current, { y: '0%' }, { y: '-100%', duration: 0.45, ease: 'circ.inOut' }, '<50%');
-    };
-
-    const handlePopState = (event: PopStateEvent) => {
-      const path = normalizePath(window.location.pathname);
-      const isProjectPage = path.startsWith('/projects/');
-
-      if (isProjectPage && (!event.state || event.state.isDummy !== true)) {
-        playCurtainIn();
-        return;
-      }
-
-      if (path === '/' && _isCurtainCovering) {
-        const savedScroll = safeSessionStorage.getItem('projects-scroll');
-        const target = savedScroll ? parseInt(savedScroll, 10) : 0;
-        playCurtainOut(target);
-        return;
-      }
-
-      if (path === '/') {
-        const savedScroll = safeSessionStorage.getItem('projects-scroll');
-        if (savedScroll) {
-          restoreScroll(parseInt(savedScroll, 10), lenisRef.current);
-        }
-      }
-    };
-
-    window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
-  }, []);
-
   return (
     <TransitionRouter
       auto={true}
-      leave={(next: () => void, _from?: string, to?: string) => {
+      leave={(next: () => void) => {
         if (lenis?.current) lenis.current.stop();
-        const normalizedTo = to ? normalizePath(to) : '/';
-        const isGoingToProject = normalizedTo.startsWith('/projects/');
-        const savedScroll = safeSessionStorage.getItem('projects-scroll');
-        const isReturningHome = normalizedTo === '/' && savedScroll && !isGoingToProject;
-        if (isGoingToProject) safeSessionStorage.setItem('navigating-to-project', 'true');
-        scrollTargetRef.current = isReturningHome ? parseInt(savedScroll, 10) : 0;
 
         if (prefersReducedMotion()) {
           next();
@@ -184,9 +68,9 @@ export default function Providers({ children }: { children: React.ReactNode }) {
           );
 
         tl.add(() => {
-          document.documentElement.scrollTop = scrollTargetRef.current;
-          document.body.scrollTop = scrollTargetRef.current;
-          if (window.__lenis) window.__lenis.scrollTo(scrollTargetRef.current, { immediate: true });
+          document.documentElement.scrollTop = 0;
+          document.body.scrollTop = 0;
+          if (window.__lenis) window.__lenis.scrollTo(0, { immediate: true });
         }, 0.5);
 
         return () => {
@@ -195,42 +79,28 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       }}
       enter={(next: () => void) => {
         if (prefersReducedMotion()) {
-          const navigatingToProject = safeSessionStorage.getItem('navigating-to-project') === 'true';
-          const saved = safeSessionStorage.getItem('projects-scroll');
-          const target = !navigatingToProject && saved ? parseInt(saved, 10) : 0;
-          if (!navigatingToProject && saved) safeSessionStorage.removeItem('projects-scroll');
-          safeSessionStorage.removeItem('navigating-to-project');
-          scrollTargetRef.current = target;
           startTransition(next);
-          const t = window.setTimeout(() => restoreScroll(target, lenis), 60);
+          const t = window.setTimeout(() => restoreScroll(0, lenis), 60);
           return () => window.clearTimeout(t);
-        }
-
-        if (_isCurtainCovering) {
-          _isCurtainCovering = false;
-          startTransition(next);
-          return () => {};
         }
 
         let scrollLockActive = false;
         const runScrollLock = () => {
           if (!scrollLockActive) return;
-          const y = scrollTargetRef.current;
-          document.documentElement.scrollTop = y;
-          document.body.scrollTop = y;
+          document.documentElement.scrollTop = 0;
+          document.body.scrollTop = 0;
           requestAnimationFrame(runScrollLock);
         };
 
         const tl = gsap
           .timeline({
             onComplete: () => {
-              const target = scrollTargetRef.current;
-              if (window.__lenis) window.__lenis.scrollTo(target, { immediate: true });
-              document.documentElement.scrollTop = target;
-              document.body.scrollTop = target;
+              if (window.__lenis) window.__lenis.scrollTo(0, { immediate: true });
+              document.documentElement.scrollTop = 0;
+              document.body.scrollTop = 0;
               setTimeout(() => {
                 scrollLockActive = false;
-                restoreScroll(target, lenis);
+                restoreScroll(0, lenis);
               }, 16);
             },
           })
@@ -252,18 +122,9 @@ export default function Providers({ children }: { children: React.ReactNode }) {
           }, undefined, '<50%');
 
         tl.add(() => {
-          const isNavigatingToProject = safeSessionStorage.getItem('navigating-to-project') === 'true';
-          const savedScroll = safeSessionStorage.getItem('projects-scroll');
-          if (!isNavigatingToProject && savedScroll) {
-            scrollTargetRef.current = parseInt(savedScroll, 10);
-            safeSessionStorage.removeItem('projects-scroll');
-          } else {
-            scrollTargetRef.current = 0;
-          }
-          safeSessionStorage.removeItem('navigating-to-project');
-          document.documentElement.scrollTop = scrollTargetRef.current;
-          document.body.scrollTop = scrollTargetRef.current;
-          if (window.__lenis) window.__lenis.scrollTo(scrollTargetRef.current, { immediate: true });
+          document.documentElement.scrollTop = 0;
+          document.body.scrollTop = 0;
+          if (window.__lenis) window.__lenis.scrollTo(0, { immediate: true });
           scrollLockActive = true;
           requestAnimationFrame(runScrollLock);
         }, 0);

@@ -6,6 +6,7 @@ import { gsap, ScrollTrigger, useGSAP } from '@/lib/gsap';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { withBasePath } from '@/lib/site';
 import AnimatedHeading from '@/components/ui/AnimateHeading';
+import SectionWatermark from '@/components/ui/SectionWatermark';
 import ScrollWordReveal from '@/components/ui/ScrollWordReveal';
 
 export interface TechItem {
@@ -257,16 +258,19 @@ const TechStack = () => {
       className="bg-ink text-light pt-12 pb-16 md:pt-32 md:pb-20 rounded-b-4xl overflow-hidden"
     >
       <div className="max-w-7xl mx-auto px-6 sm:px-8 md:px-12 lg:px-16">
-        <div className="mb-10 md:mb-14">
-          <AnimatedHeading
-            words={headingWords}
-            className="text-[clamp(2.5rem,7vw,6.5rem)] mb-4"
-          />
-          <ScrollWordReveal
-            text={descriptionText}
-            offset={['start 0.95', 'end 0.7']}
-            className="text-base sm:text-lg md:text-xl text-gray-soft font-sans leading-relaxed"
-          />
+        <div className="relative mb-10 md:mb-14">
+          <SectionWatermark index="04" word="stack" />
+          <div className="relative z-10">
+            <AnimatedHeading
+              words={headingWords}
+              className="text-[clamp(2.5rem,7vw,6.5rem)] mb-4"
+            />
+            <ScrollWordReveal
+              text={descriptionText}
+              offset={['start 0.95', 'end 0.7']}
+              className="text-base sm:text-lg md:text-xl text-gray-soft font-sans leading-relaxed"
+            />
+          </div>
         </div>
 
         <div role="group" aria-label="Filter technologies by category" className="mb-12 flex flex-wrap gap-2 sm:gap-3 items-center">
@@ -290,14 +294,14 @@ const TechStack = () => {
           })}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-5">
+        <div data-spotlight-group className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-5">
           {visibleSections.map((stack, index) => (
             <div
               key={stack.id}
               ref={(el) => {
                 sectionRefs.current[index] = el;
               }}
-              className={`relative overflow-hidden [contain:layout_paint] rounded-[1.75rem] md:rounded-[2rem] border border-surface-border bg-surface-card p-4 min-[400px]:p-5 sm:p-7 md:p-8 shadow-[0_24px_60px_-30px_rgba(0,0,0,0.8)] ${
+              className={`spotlight-card relative overflow-hidden [contain:layout_paint] rounded-[1.75rem] md:rounded-[2rem] border border-surface-border bg-surface-card p-4 min-[400px]:p-5 sm:p-7 md:p-8 shadow-[inset_0_1px_0_rgba(255,255,255,0.07),0_24px_60px_-30px_rgba(0,0,0,0.8)] ${
                 activeFilter === 'all' ? BENTO_SPAN[stack.id] ?? 'md:col-span-6' : 'md:col-span-12'
               }`}
             >
