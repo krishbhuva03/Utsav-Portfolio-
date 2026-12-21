@@ -138,7 +138,13 @@ export default function ProjectDetails({ project }: { project: Project }) {
         {project.images && project.images.length > 0 && (
           <div className="mb-10 sm:mb-14 md:mb-20">
             <div className="relative">
-              <div aria-hidden="true" className="absolute -inset-x-3 sm:-inset-x-6 -inset-y-8 sm:-inset-y-10 -z-10 rounded-[3rem] bg-accent/20 blur-3xl opacity-60" />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-x-10 -inset-y-14 -z-10 opacity-75"
+                style={{
+                  background: 'radial-gradient(ellipse at center, rgba(255, 77, 46, 0.22) 0%, transparent 70%)',
+                }}
+              />
               <div className="rounded-[1.25rem] sm:rounded-[1.75rem] overflow-hidden border border-white/10 bg-surface-card shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)]">
                 <div className="flex items-center gap-2 px-4 py-3 bg-surface-float border-b border-white/[0.06]">
                   <span className="w-2.5 h-2.5 rounded-full bg-[#FF5F57]" />
@@ -188,24 +194,6 @@ export default function ProjectDetails({ project }: { project: Project }) {
             />
           </div>
         </div>
-
-        {project.stats && project.stats.length > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-10 sm:mb-14 md:mb-16">
-            {project.stats.map((stat) => (
-              <div
-                key={stat.label}
-                className="rounded-2xl border border-white/[0.08] bg-surface-card p-5 sm:p-6"
-              >
-                <p className="font-display font-semibold text-2xl sm:text-3xl tracking-[-0.03em] text-cream">
-                  {stat.value}
-                </p>
-                <p className="mt-1.5 font-mono text-xs uppercase tracking-wider text-warm-light">
-                  {stat.label}
-                </p>
-              </div>
-            ))}
-          </div>
-        )}
 
         <div className="flex flex-col md:grid md:grid-cols-12 gap-2 sm:gap-3 md:gap-8 mb-8 sm:mb-12 md:mb-20">
           <div className="md:col-span-10">

@@ -250,32 +250,6 @@ const TechStack = () => {
     return () => cancelAnimationFrame(id);
   }, [activeFilter]);
 
-  const handleMouseEnter = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (
-      typeof window !== 'undefined' &&
-      (window.matchMedia('(pointer: coarse)').matches ||
-        !window.matchMedia('(hover: hover)').matches)
-    ) {
-      return;
-    }
-    const img = e.currentTarget.querySelector('img');
-    if (!img) return;
-    gsap.to(img, { y: -3, scale: 1.12, duration: 0.35, ease: 'power2.out', overwrite: 'auto' });
-  };
-
-  const handleMouseLeave = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (
-      typeof window !== 'undefined' &&
-      (window.matchMedia('(pointer: coarse)').matches ||
-        !window.matchMedia('(hover: hover)').matches)
-    ) {
-      return;
-    }
-    const img = e.currentTarget.querySelector('img');
-    if (!img) return;
-    gsap.to(img, { y: 0, scale: 1, duration: 0.35, ease: 'power2.out', overwrite: 'auto' });
-  };
-
   return (
     <section
       ref={containerRef}
@@ -323,11 +297,15 @@ const TechStack = () => {
               ref={(el) => {
                 sectionRefs.current[index] = el;
               }}
-              className={`relative overflow-hidden rounded-[1.75rem] md:rounded-[2rem] border border-surface-border bg-surface-card p-4 min-[400px]:p-5 sm:p-7 md:p-8 shadow-[0_24px_60px_-30px_rgba(0,0,0,0.8)] ${
+              className={`relative overflow-hidden [contain:layout_paint] rounded-[1.75rem] md:rounded-[2rem] border border-surface-border bg-surface-card p-4 min-[400px]:p-5 sm:p-7 md:p-8 shadow-[0_24px_60px_-30px_rgba(0,0,0,0.8)] ${
                 activeFilter === 'all' ? BENTO_SPAN[stack.id] ?? 'md:col-span-6' : 'md:col-span-12'
               }`}
             >
-              <div aria-hidden="true" className="pointer-events-none absolute -top-24 -right-24 h-56 w-56 rounded-full bg-accent/10 blur-3xl" />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-32 -right-32 h-72 w-72 rounded-full"
+                style={{ background: 'radial-gradient(circle, rgba(255, 77, 46, 0.14) 0%, transparent 70%)' }}
+              />
               <div className="relative mb-6 flex items-end justify-between gap-4">
                 <h3
                   ref={(el) => {
@@ -355,12 +333,10 @@ const TechStack = () => {
                     : 'min-[540px]:grid-cols-3 xl:grid-cols-4'
                 }`}
               >
-                {stack.technologies.map((tech, i) => (
+                {stack.technologies.map((tech) => (
                   <div
-                    key={i}
-                    className="tech-item group flex items-center gap-2.5 p-2.5 sm:p-3 rounded-2xl transition-all duration-300 hover:bg-surface-float border border-white/[0.05] hover:border-accent/40 bg-surface/60"
-                    onMouseEnter={handleMouseEnter}
-                    onMouseLeave={handleMouseLeave}
+                    key={tech.name}
+                    className="tech-item group flex items-center gap-2.5 p-2.5 sm:p-3 rounded-2xl transition-colors duration-300 hover:bg-surface-float border border-white/[0.05] hover:border-accent/40 bg-surface/60"
                   >
                     <div className="w-9 h-9 flex items-center justify-center relative flex-shrink-0">
                       <Image
@@ -368,7 +344,8 @@ const TechStack = () => {
                         alt=""
                         width={40}
                         height={40}
-                        className="w-full h-full object-contain grayscale-[0.55] opacity-90 group-hover:grayscale-0 group-hover:opacity-100 transition duration-300"
+                        decoding="async"
+                        className="w-full h-full object-contain grayscale-[0.55] opacity-90 transition-[transform,filter,opacity] duration-300 ease-out group-hover:grayscale-0 group-hover:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:group-hover:-translate-y-[3px] [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-[1.12]"
                       />
                     </div>
                     <p className="text-[13px] font-medium text-cream break-words leading-tight">

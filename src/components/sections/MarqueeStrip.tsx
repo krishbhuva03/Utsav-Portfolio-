@@ -42,14 +42,11 @@ export default function MarqueeStrip() {
     let targetVelocity = 0;
     let currentSkew = 0;
 
-    let inView = true;
-    const io = new IntersectionObserver(([entry]) => {
-      inView = entry.isIntersecting;
-    });
-    io.observe(track);
+    let inView = false;
+    let ticking = false;
 
     const onTick = () => {
-      if (!inView) return;
+      if (!inView || document.hidden) return;
       const dt = gsap.ticker.deltaRatio(60);
       currentVelocity += (targetVelocity - currentVelocity) * (1 - Math.pow(1 - 0.08, dt));
       targetVelocity *= Math.pow(0.93, dt);
@@ -76,9 +73,28 @@ export default function MarqueeStrip() {
       }
     };
 
-    gsap.ticker.add(onTick);
+    const syncTicker = () => {
+      const shouldRun = inView && !document.hidden;
+      if (shouldRun && !ticking) {
+        ticking = true;
+        track.style.willChange = 'transform';
+        gsap.ticker.add(onTick);
+      } else if (!shouldRun && ticking) {
+        ticking = false;
+        track.style.willChange = '';
+        gsap.ticker.remove(onTick);
+      }
+    };
+
+    const io = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      syncTicker();
+    });
+    io.observe(track);
+    document.addEventListener('visibilitychange', syncTicker);
 
     const onScrollUpdate = (vel: number) => {
+      if (!inView) return;
       const sign = vel >= 0 ? 1 : -1;
       const absV = Math.abs(vel);
 
@@ -96,12 +112,14 @@ export default function MarqueeStrip() {
 
     return () => {
       io.disconnect();
+      document.removeEventListener('visibilitychange', syncTicker);
       host?.removeEventListener('pointerenter', onEnter);
       host?.removeEventListener('pointerleave', onLeave);
       trigger.kill();
-      gsap.ticker.remove(onTick);
+      if (ticking) gsap.ticker.remove(onTick);
       window.removeEventListener('resize', handleResize);
       if (track) {
+        track.style.willChange = '';
         track.style.transform = '';
       }
     };
@@ -109,7 +127,7 @@ export default function MarqueeStrip() {
 
   return (
     <div
-      className="w-full relative z-20 overflow-hidden select-none border-t border-b border-border-dark"
+      className="w-full relative z-20 overflow-hidden select-none border-t border-b border-border-dark [contain:layout_paint]"
       aria-hidden="true"
     >
       <div className="overflow-hidden bg-cream py-3">

@@ -27,30 +27,53 @@ export default function ReactiveSerif({ text, minWeight = 350, maxWeight = 650 }
     let last = performance.now();
     let idleSince = 0;
     const fine = hasFinePointer();
+    let covered = false;
 
     const cap = window.innerWidth < 640 ? Math.min(maxWeight, 500) : maxWeight;
+    const centers: { x: number; y: number }[] = new Array(n);
+    const lastKey = new Array<string>(n).fill('');
+    let centersDirty = true;
+
+    const measureCenters = () => {
+      for (let i = 0; i < n; i++) {
+        const el = els.current[i];
+        if (!el) continue;
+        const r = el.getBoundingClientRect();
+        centers[i] = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      }
+      centersDirty = false;
+    };
+
     const apply = (i: number, v: number) => {
       const el = els.current[i];
       if (!el) return;
       const w = Math.round(minWeight + (cap - minWeight) * v);
       const soft = Math.round(100 - 90 * v);
       const wonk = v > 0.55 ? 1 : 0;
+      const key = `${w}|${soft}|${wonk}`;
+      if (lastKey[i] === key) return;
+      lastKey[i] = key;
       el.style.fontVariationSettings = `'opsz' ${OPSZ}, 'wght' ${w}, 'SOFT' ${soft}, 'WONK' ${wonk}`;
     };
 
     const frame = (now: number) => {
+      if (covered || document.hidden) {
+        raf = 0;
+        return;
+      }
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       const R = Math.max(200, window.innerWidth * 0.2);
       let moving = false;
 
+      if (pointer.active && centersDirty) {
+        measureCenters();
+      }
+
       for (let i = 0; i < n; i++) {
-        const el = els.current[i];
-        if (!el) continue;
         let t = 0;
-        if (pointer.active) {
-          const r = el.getBoundingClientRect();
-          const d = Math.hypot(r.left + r.width / 2 - pointer.x, r.top + r.height / 2 - pointer.y);
+        if (pointer.active && centers[i]) {
+          const d = Math.hypot(centers[i].x - pointer.x, centers[i].y - pointer.y);
           const k = Math.max(0, 1 - d / R);
           t = k * k * (3 - 2 * k);
         }
@@ -75,6 +98,7 @@ export default function ReactiveSerif({ text, minWeight = 350, maxWeight = 650 }
     };
 
     const kick = () => {
+      if (covered || document.hidden) return;
       idleSince = performance.now();
       if (!raf) {
         last = performance.now();
@@ -82,8 +106,12 @@ export default function ReactiveSerif({ text, minWeight = 350, maxWeight = 650 }
       }
     };
 
+    const invalidateCenters = () => {
+      centersDirty = true;
+    };
+
     const onMove = (e: PointerEvent) => {
-      if (e.pointerType === 'touch') return;
+      if (covered || e.pointerType === 'touch') return;
       pointer.x = e.clientX;
       pointer.y = e.clientY;
       pointer.active = true;
@@ -93,12 +121,30 @@ export default function ReactiveSerif({ text, minWeight = 350, maxWeight = 650 }
       pointer.active = false;
       kick();
     };
+    const onPause = () => {
+      covered = true;
+      pointer.active = false;
+      if (raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+    };
+    const onResume = () => {
+      covered = false;
+      centersDirty = true;
+    };
+
     if (fine) {
       window.addEventListener('pointermove', onMove, { passive: true });
       document.documentElement.addEventListener('pointerleave', onLeave);
+      window.addEventListener('resize', invalidateCenters, { passive: true });
+      window.addEventListener('scroll', invalidateCenters, { passive: true });
     }
+    window.addEventListener('pause-ambient-geometry', onPause);
+    window.addEventListener('resume-ambient-geometry', onResume);
 
     const startWave = () => {
+      if (covered) return;
       waveStart = performance.now() + 500;
       kick();
     };
@@ -114,6 +160,10 @@ export default function ReactiveSerif({ text, minWeight = 350, maxWeight = 650 }
       if (raf) cancelAnimationFrame(raf);
       if (waveTimer) clearTimeout(waveTimer);
       window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('resize', invalidateCenters);
+      window.removeEventListener('scroll', invalidateCenters);
+      window.removeEventListener('pause-ambient-geometry', onPause);
+      window.removeEventListener('resume-ambient-geometry', onResume);
       window.removeEventListener('preloaderComplete', startWave);
       document.documentElement.removeEventListener('pointerleave', onLeave);
     };

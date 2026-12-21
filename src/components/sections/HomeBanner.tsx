@@ -9,6 +9,7 @@ import Magnetic from '@/components/ui/Magnetic';
 import { EASE } from '@/lib/motion';
 import { site } from '@/lib/site';
 import { useReducedMotion } from '@/lib/useReducedMotion';
+import { hasFinePointer } from '@/lib/pointer';
 
 import HeroAurora from '@/components/canvas/HeroAurora';
 
@@ -20,7 +21,11 @@ const RoleTicker = () => {
 
   useEffect(() => {
     if (reduced) return;
-    const interval = setInterval(() => {
+    let covered = false;
+    let interval: number | undefined;
+
+    const tick = () => {
+      if (covered || document.hidden) return;
       const wrapper = containerRef.current;
       if (!wrapper) return;
       const currentWord = wrapper.querySelector('.ticker-word-current');
@@ -38,8 +43,36 @@ const RoleTicker = () => {
           },
         });
       }
-    }, 2600);
-    return () => clearInterval(interval);
+    };
+
+    const start = () => {
+      if (interval !== undefined || covered || document.hidden) return;
+      interval = window.setInterval(tick, 2600);
+    };
+    const stop = () => {
+      if (interval !== undefined) {
+        window.clearInterval(interval);
+        interval = undefined;
+      }
+    };
+
+    const onPause = () => { covered = true; stop(); };
+    const onResume = () => { covered = false; start(); };
+    const onVisibility = () => {
+      if (document.hidden) stop();
+      else start();
+    };
+
+    start();
+    window.addEventListener('pause-ambient-geometry', onPause);
+    window.addEventListener('resume-ambient-geometry', onResume);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      stop();
+      window.removeEventListener('pause-ambient-geometry', onPause);
+      window.removeEventListener('resume-ambient-geometry', onResume);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, [roles.length, reduced]);
 
   const nextIdx = (currentIdx + 1) % roles.length;
@@ -211,27 +244,65 @@ const HomeBanner = () => {
   }, [playIntro]);
 
   useEffect(() => {
-    if (reduced) return;
+    if (reduced || !hasFinePointer()) return;
+    const section = sectionRef.current;
+    const spotlight = spotlightRef.current;
+    if (!section || !spotlight) return;
+
+    let rect: DOMRect | null = null;
+    let visible = false;
+    let covered = false;
+    let raf = 0;
+    let nextX = 0;
+    let nextY = 0;
+
+    const invalidateRect = () => { rect = null; };
+    const setVisible = (next: boolean) => {
+      if (visible === next) return;
+      visible = next;
+      spotlight.style.opacity = next ? '1' : '0';
+    };
+    const commit = () => {
+      raf = 0;
+      spotlight.style.transform = `translate3d(${nextX}px, ${nextY}px, 0)`;
+    };
     const handleMouseMove = (e: MouseEvent) => {
-      if (!spotlightRef.current || !sectionRef.current) return;
-      const rect = sectionRef.current.getBoundingClientRect();
-      spotlightRef.current.style.setProperty('--x', `${e.clientX - rect.left}px`);
-      spotlightRef.current.style.setProperty('--y', `${e.clientY - rect.top}px`);
-      gsap.to(spotlightRef.current, { opacity: 1, duration: 0.5, overwrite: 'auto' });
+      if (covered) return;
+      if (!rect) rect = section.getBoundingClientRect();
+      nextX = e.clientX - rect.left;
+      nextY = e.clientY - rect.top;
+      if (!raf) raf = requestAnimationFrame(commit);
+      setVisible(true);
     };
     const handleMouseLeave = () => {
-      gsap.to(spotlightRef.current, { opacity: 0, duration: 0.8, overwrite: 'auto' });
+      setVisible(false);
     };
-    const section = sectionRef.current;
-    if (section) {
-      section.addEventListener('mousemove', handleMouseMove);
-      section.addEventListener('mouseleave', handleMouseLeave);
-    }
+    const onPause = () => {
+      covered = true;
+      setVisible(false);
+    };
+    const onResume = () => {
+      covered = false;
+      rect = null;
+    };
+
+    section.addEventListener('mouseenter', invalidateRect, { passive: true });
+    section.addEventListener('mousemove', handleMouseMove, { passive: true });
+    section.addEventListener('mouseleave', handleMouseLeave, { passive: true });
+    window.addEventListener('resize', invalidateRect, { passive: true });
+    window.addEventListener('scroll', invalidateRect, { passive: true });
+    window.addEventListener('pause-ambient-geometry', onPause);
+    window.addEventListener('resume-ambient-geometry', onResume);
+
     return () => {
-      if (section) {
-        section.removeEventListener('mousemove', handleMouseMove);
-        section.removeEventListener('mouseleave', handleMouseLeave);
-      }
+      if (raf) cancelAnimationFrame(raf);
+      section.removeEventListener('mouseenter', invalidateRect);
+      section.removeEventListener('mousemove', handleMouseMove);
+      section.removeEventListener('mouseleave', handleMouseLeave);
+      window.removeEventListener('resize', invalidateRect);
+      window.removeEventListener('scroll', invalidateRect);
+      window.removeEventListener('pause-ambient-geometry', onPause);
+      window.removeEventListener('resume-ambient-geometry', onResume);
     };
   }, [reduced]);
 
@@ -271,10 +342,11 @@ const HomeBanner = () => {
       {!reduced && (
         <div
           ref={spotlightRef}
-          className="absolute inset-0 pointer-events-none z-[1] opacity-0"
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-[400px] -left-[400px] z-[1] h-[800px] w-[800px] rounded-full opacity-0 transition-opacity duration-500 will-change-transform"
           style={{
-            background: 'radial-gradient(400px circle at var(--x, 0px) var(--y, 0px), rgba(255, 77, 46, 0.10), transparent 85%)',
-            willChange: 'opacity',
+            background: 'radial-gradient(circle, rgba(255, 77, 46, 0.10) 0%, transparent 85%)',
+            transform: 'translate3d(0px, 0px, 0)',
           }}
         />
       )}

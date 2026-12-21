@@ -119,19 +119,29 @@ export default function WorkExperience() {
     };
 
     let active = true;
+    let measureRaf = 0;
+    const scheduleMeasure = () => {
+      if (!active || measureRaf) return;
+      measureRaf = requestAnimationFrame(() => {
+        measureRaf = 0;
+        if (active) measure();
+      });
+    };
+
     measure();
 
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(scheduleMeasure) : null;
     ro?.observe(container);
-    window.addEventListener('resize', measure);
+    window.addEventListener('resize', scheduleMeasure, { passive: true });
     document.fonts?.ready.then(() => {
-      if (active) measure();
+      if (active) scheduleMeasure();
     });
 
     return () => {
       active = false;
+      if (measureRaf) cancelAnimationFrame(measureRaf);
       ro?.disconnect();
-      window.removeEventListener('resize', measure);
+      window.removeEventListener('resize', scheduleMeasure);
     };
   }, []);
 
@@ -491,7 +501,7 @@ export default function WorkExperience() {
           <svg
             ref={svgRef}
             aria-hidden="true"
-            className="pointer-events-none absolute left-[88px] top-0 hidden w-[40px] overflow-visible md:block"
+            className="pointer-events-none absolute left-[88px] top-0 hidden w-[40px] md:block"
             style={{ height: `${geometry.height}px` }}
             viewBox={`0 0 40 ${geometry.height}`}
           >
@@ -561,7 +571,7 @@ export default function WorkExperience() {
                     <span className="timeline-dot relative z-10 block h-[15px] w-[15px] rounded-full border-2 border-ink bg-[#38332D] ring-1 ring-white/20 overflow-hidden">
                       <span
                         aria-hidden="true"
-                        className="timeline-bulb-core absolute inset-0 rounded-full opacity-90 will-change-transform"
+                        className="timeline-bulb-core absolute inset-0 rounded-full opacity-90"
                         style={{
                           background:
                             'radial-gradient(circle at 42% 38%, #FFFDF7 0%, #FFD9A0 38%, #FF6A3D 76%, #FF4D2E 100%)',
@@ -574,7 +584,7 @@ export default function WorkExperience() {
                     />
                     <span
                       aria-hidden="true"
-                      className="timeline-connector-glow pointer-events-none absolute left-full top-[7px] hidden h-px w-[33px] origin-left opacity-45 md:block will-change-transform"
+                      className="timeline-connector-glow pointer-events-none absolute left-full top-[7px] hidden h-px w-[33px] origin-left opacity-45 md:block"
                       style={{
                         background:
                           'linear-gradient(90deg, rgba(255, 122, 92, 0.95) 0%, rgba(255, 77, 46, 0.12) 100%)',

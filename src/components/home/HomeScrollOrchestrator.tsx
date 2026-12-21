@@ -35,13 +35,22 @@ export default function HomeScrollOrchestrator({
       });
 
       let covered: boolean | null = null;
+      let hidden: boolean | null = null;
       const setCovered = (next: boolean) => {
         if (covered === next) return;
         covered = next;
         home.style.pointerEvents = next ? 'none' : 'auto';
         window.dispatchEvent(new CustomEvent(next ? 'pause-ambient-geometry' : 'resume-ambient-geometry'));
       };
-      const updatePointerEvents = (self: ScrollTrigger) => setCovered(self.progress >= 0.85);
+      const setHidden = (next: boolean) => {
+        if (hidden === next) return;
+        hidden = next;
+        home.style.visibility = next ? 'hidden' : 'visible';
+      };
+      const updateState = (self: ScrollTrigger) => {
+        setCovered(self.progress >= 0.85);
+        setHidden(self.progress >= 0.999);
+      };
 
       gsap
         .timeline({
@@ -50,10 +59,16 @@ export default function HomeScrollOrchestrator({
             start: 'top bottom',
             end: 'top 10%',
             scrub: 1.2,
-            onUpdate: updatePointerEvents,
-            onLeave: () => setCovered(true),
-            onEnterBack: () => setCovered(false),
-            onRefresh: updatePointerEvents,
+            onUpdate: updateState,
+            onLeave: () => {
+              setCovered(true);
+              setHidden(true);
+            },
+            onEnterBack: () => {
+              setHidden(false);
+              setCovered(false);
+            },
+            onRefresh: updateState,
           },
         })
         .to(home, {

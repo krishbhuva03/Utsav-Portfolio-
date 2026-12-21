@@ -62,13 +62,12 @@ export const ScrollWordReveal: React.FC<ScrollWordRevealProps> = ({
       const isTouch =
         typeof window !== 'undefined' &&
         ('ontouchstart' in window || navigator.maxTouchPoints > 0 || window.innerWidth < 768);
+      const animateColor = dimColor !== highlightColor;
 
       gsap.set(wordEls, {
         opacity: dimOpacity,
-        y: isTouch ? 0 : 8,
-        scale: isTouch ? 1 : 0.94,
-        transformOrigin: '50% 100%',
-        color: (i: number, target: Element) =>
+        ...(isTouch ? {} : { y: 8, scale: 0.94, transformOrigin: '50% 100%', force3D: true }),
+        color: (_i: number, target: Element) =>
           (target as HTMLElement).dataset.accent === 'true'
             ? accentColor
             : dimColor,
@@ -76,10 +75,13 @@ export const ScrollWordReveal: React.FC<ScrollWordRevealProps> = ({
 
       gsap.to(wordEls, {
         opacity: 1,
-        y: 0,
-        scale: 1,
-        color: (i: number, target: Element) =>
-          (target as HTMLElement).dataset.accent === 'true' ? accentColor : highlightColor,
+        ...(isTouch ? {} : { y: 0, scale: 1, force3D: true }),
+        ...(animateColor
+          ? {
+              color: (_i: number, target: Element) =>
+                (target as HTMLElement).dataset.accent === 'true' ? accentColor : highlightColor,
+            }
+          : {}),
         ease: 'none',
         stagger: 0.05,
         scrollTrigger: {
@@ -90,21 +92,20 @@ export const ScrollWordReveal: React.FC<ScrollWordRevealProps> = ({
         },
       });
     },
-    { scope: containerRef, dependencies: [reduced, text] }
+    { scope: containerRef, dependencies: [reduced, text, dimOpacity, dimColor, highlightColor, accentColor, stStart, stEnd] }
   );
 
   return (
-    <p ref={containerRef} className={`flex flex-wrap ${className}`}>
+    <p ref={containerRef} className={`flex flex-wrap gap-x-[0.28em] gap-y-[0.08em] ${className}`}>
       {tokens.map((tok, i) => (
-        <span key={`${tok.t}-${i}`} className="relative inline-block mr-[0.28em] my-[0.04em]">
-          <span
-            className={`swr-word inline-block ${
-              tok.accent ? 'serif-accent normal-case text-[1.12em]' : ''
-            }`}
-            data-accent={tok.accent}
-          >
-            {tok.t}
-          </span>
+        <span
+          key={`${tok.t}-${i}`}
+          className={`swr-word inline-block ${
+            tok.accent ? 'serif-accent normal-case text-[1.12em]' : ''
+          }`}
+          data-accent={tok.accent}
+        >
+          {tok.t}
         </span>
       ))}
     </p>

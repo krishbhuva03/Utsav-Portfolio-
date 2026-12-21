@@ -3,6 +3,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { ClickVariant, HoverVariant, soundEngine } from '@/lib/sound';
 import { safeLocalStorage } from '@/utils/storage';
+import { hasFinePointer } from '@/lib/pointer';
 
 const SOUND_STORAGE_KEY = 'utsav-portfolio-sound';
 const AMBIENT_STORAGE_KEY = 'utsav-portfolio-ambient';
@@ -127,9 +128,6 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    const isFineHoverDevice = () =>
-      window.matchMedia('(hover: hover)').matches && !window.matchMedia('(pointer: coarse)').matches;
-
     const unlockFromGesture = async (): Promise<boolean> => {
       soundEngine.setPageActive(!document.hidden && document.hasFocus());
       if (soundEngine.isRunning()) {
@@ -147,7 +145,7 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
     };
 
     const handleMouseOver = (e: MouseEvent) => {
-      if (!isFineHoverDevice() || !enabledRef.current || !soundEngine.isRunning()) return;
+      if (!hasFinePointer() || !enabledRef.current || !soundEngine.isRunning()) return;
       const target = (e.target as HTMLElement | null)?.closest<HTMLElement>(INTERACTIVE_SELECTOR);
       if (!target || target === currentHoverRef.current) return;
       if (isElementDisabled(target)) return;

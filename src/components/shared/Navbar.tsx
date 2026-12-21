@@ -241,6 +241,8 @@ const FullscreenMenu: React.FC<FullscreenMenuProps> = ({ isOpen, onClose, handle
         containerRef.current.style.pointerEvents = 'auto';
         containerRef.current.querySelector<HTMLElement>('nav a[href]')?.focus({ preventScroll: true });
       }
+      if (backdropRef.current) backdropRef.current.style.willChange = 'opacity';
+      if (menuRef.current) menuRef.current.style.willChange = 'transform';
 
       curveStateRef.current.cx = -100;
       if (curvePath) {
@@ -314,6 +316,8 @@ const FullscreenMenu: React.FC<FullscreenMenuProps> = ({ isOpen, onClose, handle
             containerRef.current.style.visibility = 'hidden';
             containerRef.current.style.pointerEvents = 'none';
           }
+          if (backdropRef.current) backdropRef.current.style.willChange = '';
+          if (menuRef.current) menuRef.current.style.willChange = '';
           activeTimelineRef.current = null;
         },
       });
@@ -402,14 +406,12 @@ const FullscreenMenu: React.FC<FullscreenMenuProps> = ({ isOpen, onClose, handle
       <div
         ref={backdropRef}
         className="fixed inset-0 bg-black/65"
-        style={{ willChange: 'opacity' }}
         onClick={onClose}
       />
 
       <div
         ref={menuRef}
         className="fixed top-0 right-0 h-dvh w-full md:w-[46%] lg:w-[45%] xl:w-[42%] z-[9981] bg-surface flex flex-col shadow-2xl"
-        style={{ willChange: 'transform' }}
         onClick={(e) => e.stopPropagation()}
       >
         <svg
@@ -634,6 +636,9 @@ const Navbar: React.FC<NavbarProps> = ({ hamburgerOnly = false }) => {
     if (!nav || !hamburger) return;
 
     const isMobile = window.innerWidth < 768;
+    const setNavY = gsap.quickSetter(nav, 'y', 'px');
+    const setMobileNavY = mobileNav ? gsap.quickSetter(mobileNav, 'y', 'px') : null;
+    let navHidden = false;
 
     const scrollTrigger = ScrollTrigger.create({
       trigger: 'body',
@@ -642,8 +647,14 @@ const Navbar: React.FC<NavbarProps> = ({ hamburgerOnly = false }) => {
       scrub: 0.5,
       onUpdate: (self) => {
         const progress = self.progress;
-        gsap.to(nav, { y: -120 * progress, duration: 0 });
-        if (mobileNav) gsap.to(mobileNav, { y: -190 * progress, duration: 0 });
+        setNavY(-120 * progress);
+        if (setMobileNavY) setMobileNavY(-190 * progress);
+        const shouldHide = progress >= 1;
+        if (shouldHide !== navHidden) {
+          navHidden = shouldHide;
+          nav.style.visibility = shouldHide ? 'hidden' : '';
+          if (mobileNav) mobileNav.style.visibility = shouldHide ? 'hidden' : '';
+        }
       },
     });
 
@@ -669,6 +680,8 @@ const Navbar: React.FC<NavbarProps> = ({ hamburgerOnly = false }) => {
     return () => {
       scrollTrigger.kill();
       if (aboutTrigger) aboutTrigger.kill();
+      nav.style.visibility = '';
+      if (mobileNav) mobileNav.style.visibility = '';
     };
   }, [hasAnimated, hamburgerOnly, isTransitioning]);
 

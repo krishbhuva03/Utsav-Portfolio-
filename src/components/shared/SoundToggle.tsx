@@ -57,22 +57,42 @@ export const SoundToggle: React.FC<SoundToggleProps> = ({ variant = 'floating' }
       window.addEventListener('preloaderComplete', markReady);
     }
 
-    const updateVisibility = () => {
-      const cleanPath = stripBasePath(pathname || '/').replace(/\/+$/, '') || '/';
-      const isHome = cleanPath === '/';
+    const cleanPath = stripBasePath(pathname || '/').replace(/\/+$/, '') || '/';
+    const isHome = cleanPath === '/';
+    let scrollRaf = 0;
+
+    const computeAtTop = () => {
+      scrollRaf = 0;
       const isDesktop = window.innerWidth >= 768;
       const scrollY = window.scrollY || window.pageYOffset;
       setAtTopDesktopHome(isHome && isDesktop && scrollY < 80);
     };
 
-    updateVisibility();
-    window.addEventListener('scroll', updateVisibility, { passive: true });
-    window.addEventListener('resize', updateVisibility, { passive: true });
+    const scheduleScrollCheck = () => {
+      if (!scrollRaf) scrollRaf = requestAnimationFrame(computeAtTop);
+    };
+
+    let listeningScroll = false;
+    const syncScrollListener = () => {
+      const shouldListen = isHome && window.innerWidth >= 768;
+      if (shouldListen && !listeningScroll) {
+        listeningScroll = true;
+        window.addEventListener('scroll', scheduleScrollCheck, { passive: true });
+      } else if (!shouldListen && listeningScroll) {
+        listeningScroll = false;
+        window.removeEventListener('scroll', scheduleScrollCheck);
+      }
+      computeAtTop();
+    };
+
+    syncScrollListener();
+    window.addEventListener('resize', syncScrollListener, { passive: true });
 
     return () => {
+      if (scrollRaf) cancelAnimationFrame(scrollRaf);
       window.removeEventListener('preloaderComplete', markReady);
-      window.removeEventListener('scroll', updateVisibility);
-      window.removeEventListener('resize', updateVisibility);
+      if (listeningScroll) window.removeEventListener('scroll', scheduleScrollCheck);
+      window.removeEventListener('resize', syncScrollListener);
     };
   }, [variant, pathname]);
 
@@ -163,7 +183,7 @@ export const SoundToggle: React.FC<SoundToggleProps> = ({ variant = 'floating' }
           className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-elevated-dark/90 backdrop-blur-xl px-3.5 py-2.5 text-[11px] font-mono uppercase tracking-[0.16em] text-cream shadow-[0_12px_32px_-10px_rgba(0,0,0,0.6)] hover:border-accent/60 transition-colors duration-300 cursor-pointer select-none"
         >
           <SoundEqualizer
-            active={isActive}
+            active={isActive && shouldShow}
             barColorClass={isActive ? 'bg-accent' : 'bg-cream'}
           />
           <span>{isActive ? 'Sound' : enabled ? 'Audio' : 'Muted'}</span>

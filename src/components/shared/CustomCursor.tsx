@@ -58,32 +58,76 @@ export default function CustomCursor() {
       yPercent: -50,
     });
     gsap.set([cursorDot, cursorOutline], { autoAlpha: 0 });
+    const setDotX = gsap.quickSetter(cursorDot, 'x', 'px');
+    const setDotY = gsap.quickSetter(cursorDot, 'y', 'px');
+    const setOutlineX = gsap.quickSetter(cursorOutline, 'x', 'px');
+    const setOutlineY = gsap.quickSetter(cursorOutline, 'y', 'px');
+    const setTextX = gsap.quickSetter(cursorTextEl, 'x', 'px');
+    const setTextY = gsap.quickSetter(cursorTextEl, 'y', 'px');
+
     let hasMoved = false;
+    let ticking = false;
+    let dotDirty = false;
 
     const tick = () => {
+      const targetX = mouse.current.x;
+      const targetY = mouse.current.y;
+
+      if (dotDirty) {
+        dotDirty = false;
+        setDotX(targetX);
+        setDotY(targetY);
+      }
+
+      const dx = targetX - delayedMouse.current.x;
+      const dy = targetY - delayedMouse.current.y;
       const dt = gsap.ticker.deltaRatio(60);
       const factor = 1 - Math.pow(1 - 0.15, dt);
-      delayedMouse.current.x += (mouse.current.x - delayedMouse.current.x) * factor;
-      delayedMouse.current.y += (mouse.current.y - delayedMouse.current.y) * factor;
-      gsap.set(cursorDot, { x: mouse.current.x, y: mouse.current.y });
-      gsap.set([cursorOutline, cursorTextEl], {
-        x: delayedMouse.current.x,
-        y: delayedMouse.current.y,
-      });
-    };
+      delayedMouse.current.x += dx * factor;
+      delayedMouse.current.y += dy * factor;
+      setOutlineX(delayedMouse.current.x);
+      setOutlineY(delayedMouse.current.y);
+      setTextX(delayedMouse.current.x);
+      setTextY(delayedMouse.current.y);
 
-    gsap.ticker.add(tick);
-
-    const handleMouseMove = (e: MouseEvent) => {
-      mouse.current = { x: e.clientX, y: e.clientY };
-      if (!hasMoved) {
-        hasMoved = true;
-        delayedMouse.current = { x: e.clientX, y: e.clientY };
-        gsap.set([cursorOutline, cursorTextEl], { x: e.clientX, y: e.clientY });
-        gsap.to([cursorDot, cursorOutline], { autoAlpha: 1, duration: 0.3 });
+      if (Math.abs(targetX - delayedMouse.current.x) < 0.05 && Math.abs(targetY - delayedMouse.current.y) < 0.05) {
+        delayedMouse.current.x = targetX;
+        delayedMouse.current.y = targetY;
+        setOutlineX(targetX);
+        setOutlineY(targetY);
+        setTextX(targetX);
+        setTextY(targetY);
+        gsap.ticker.remove(tick);
+        ticking = false;
       }
     };
-    window.addEventListener('mousemove', handleMouseMove);
+
+    const startTick = () => {
+      if (ticking) return;
+      ticking = true;
+      gsap.ticker.add(tick);
+    };
+
+    const handleMouseMove = (e: MouseEvent) => {
+      mouse.current.x = e.clientX;
+      mouse.current.y = e.clientY;
+      dotDirty = true;
+      if (!hasMoved) {
+        hasMoved = true;
+        delayedMouse.current.x = e.clientX;
+        delayedMouse.current.y = e.clientY;
+        setDotX(e.clientX);
+        setDotY(e.clientY);
+        setOutlineX(e.clientX);
+        setOutlineY(e.clientY);
+        setTextX(e.clientX);
+        setTextY(e.clientY);
+        dotDirty = false;
+        gsap.to([cursorDot, cursorOutline], { autoAlpha: 1, duration: 0.3 });
+      }
+      startTick();
+    };
+    window.addEventListener('mousemove', handleMouseMove, { passive: true });
 
     let currentHoveredEl: HTMLElement | null = null;
 
@@ -170,17 +214,24 @@ export default function CustomCursor() {
       requestAnimationFrame(checkElementUnderCursor);
     };
 
-    let scrollCheckScheduled = false;
+    let lastScrollCheck = 0;
+    let scrollSettleTimer: number | null = null;
     const scheduleCheckElementUnderCursor = () => {
-      if (scrollCheckScheduled) return;
-      scrollCheckScheduled = true;
-      requestAnimationFrame(() => {
-        scrollCheckScheduled = false;
+      if (!hasMoved) return;
+      const now = performance.now();
+      if (now - lastScrollCheck >= 100) {
+        lastScrollCheck = now;
         checkElementUnderCursor();
-      });
+      }
+      if (scrollSettleTimer !== null) window.clearTimeout(scrollSettleTimer);
+      scrollSettleTimer = window.setTimeout(() => {
+        scrollSettleTimer = null;
+        lastScrollCheck = performance.now();
+        checkElementUnderCursor();
+      }, 140);
     };
 
-    window.addEventListener('mouseover', handleMouseOver);
+    window.addEventListener('mouseover', handleMouseOver, { passive: true });
     window.addEventListener('close', handleDialogClose, true);
     document.addEventListener('mouseleave', handleMouseLeavePage);
     window.addEventListener('scroll', scheduleCheckElementUnderCursor, { passive: true });
@@ -191,7 +242,8 @@ export default function CustomCursor() {
     }
 
     return () => {
-      gsap.ticker.remove(tick);
+      if (ticking) gsap.ticker.remove(tick);
+      if (scrollSettleTimer !== null) window.clearTimeout(scrollSettleTimer);
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseover', handleMouseOver);
       window.removeEventListener('close', handleDialogClose, true);
