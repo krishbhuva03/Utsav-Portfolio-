@@ -775,17 +775,6 @@ export default function WorkExperience() {
 
             <div className="shrink-0 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-surface-mid px-5 py-4 sm:px-8">
               <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-                {selected.caseStudies?.map((cs) => (
-                  <Link
-                    key={cs.slug}
-                    href={`/projects/${cs.slug}`}
-                    onClick={closeDialog}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent/10 px-3.5 py-2 font-mono text-[11px] sm:text-xs uppercase tracking-wider text-accent hover:bg-accent hover:text-on-accent transition-colors no-underline"
-                  >
-                    <span>{cs.title}</span>
-                    <ArrowUpRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  </Link>
-                ))}
                 <Link
                   href="/resume"
                   onClick={closeDialog}

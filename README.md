@@ -8,7 +8,7 @@ The personal portfolio of [**Utsav Mori**](https://github.com/utsavmori), a Soft
 
 - **Editorial counter intro loader:** a counter driven by real loading (fonts, page, images and portrait map) with a halftone sun that resolves into the hero sun, then the name glides into the hero position. Quick on later visits, skipped for reduced motion.
 - **Smooth scroll and motion:** Lenis scrolling with GSAP ScrollTrigger reveals, pinned sections and a cursor-reactive hero name.
-- **Work & Systems:** a numbered engineering case-study list on desktop and stacking card layout on mobile, with architecture deep-dives at `/projects/[slug]`.
+- **Work Experience Timeline:** interactive timeline with role modals detailing metrics, responsibilities, and technologies.
 - **Interactive Resume:** full resume available at `/resume` with print/PDF export support.
 - **Contact form:** emails delivered through Resend, with Gmail SMTP as a fallback, plus input validation and rate limiting. In development without credentials, messages are saved to `messages.txt`.
 - **Canvas portrait / flow field:** renders a pixel-art canvas portrait when `portrait/photo.webp` is provided, falling back to an interactive flow-field canvas.
@@ -101,7 +101,7 @@ All variables are optional, so the site runs locally without any of them.
 src/
 ├── app/
 │   ├── api/contact/        # Contact form endpoint
-│   ├── projects/[slug]/    # Project case study pages
+│   ├── resume/             # Interactive printable resume
 │   ├── icon.png            # Favicon and app icons
 │   ├── manifest.ts         # Web app manifest
 │   ├── globals.css         # Tailwind v4 theme tokens and global styles
@@ -110,16 +110,15 @@ src/
 ├── components/
 │   ├── canvas/             # Hero aurora, flow field and portrait
 │   ├── home/               # Scroll orchestration
-│   ├── project/            # Project detail page
 │   ├── providers/          # Smooth scroll provider
-│   ├── sections/           # Hero, About, Services, Projects, Tech stack, Contact
+│   ├── sections/           # Hero, About, Work Experience, Services, Tech stack, Contact
 │   ├── shared/             # Navbar, footer, cursor, preloader
 │   └── ui/                 # Small animated building blocks
-├── lib/                    # Site data, project list, metadata, GSAP setup
+├── lib/                    # Site data, experience, metadata, GSAP setup
 └── utils/                  # Helpers
 public/
 ├── fonts/                  # Self-hosted font files
-├── Projects/ Services/     # Images
+├── Services/               # Technology icons
 └── og-image.png            # Social sharing image
 ```
 

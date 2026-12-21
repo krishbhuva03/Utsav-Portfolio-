@@ -16,7 +16,6 @@ export interface ExperienceEntry {
   metrics: ExperienceMetric[];
   bullets: string[];
   tech: string[];
-  caseStudies?: Array<{ slug: string; title: string }>;
 }
 
 export const WORK_EXPERIENCE: ExperienceEntry[] = [
@@ -82,10 +81,6 @@ export const WORK_EXPERIENCE: ExperienceEntry[] = [
       'Cucumber',
       'JMeter',
     ],
-    caseStudies: [
-      { slug: 'licensing-netty-grpc', title: 'Licensing & Notification Microservices' },
-      { slug: 'cloud-k8s-agentic-ai', title: 'Multi-Cloud K8s & Agentic AI Platform' },
-    ],
   },
   {
     id: 'credit-suisse',
@@ -132,7 +127,6 @@ export const WORK_EXPERIENCE: ExperienceEntry[] = [
       'OWASP',
       'SonarQube',
     ],
-    caseStudies: [{ slug: 'credit-suisse-trade-engine', title: 'Real-Time Trade Processing Engine' }],
   },
   {
     id: 'factset',
@@ -172,7 +166,6 @@ export const WORK_EXPERIENCE: ExperienceEntry[] = [
       'Jenkins (Groovy)',
       'JMeter',
     ],
-    caseStudies: [{ slug: 'factset-market-data', title: 'Market Data APIs & Micro-Frontends' }],
   },
   {
     id: 'epam',
@@ -194,7 +187,6 @@ export const WORK_EXPERIENCE: ExperienceEntry[] = [
       'Developed and maintained transactional backend modules in Core Java, Spring, Hibernate, JDBC, and Oracle SQL/PL-SQL for applications serving 50K+ active users, maintaining TDD unit tests (JUnit, Mockito), peer code reviews, and production root-cause fixes.',
     ],
     tech: ['Core Java', 'Spring', 'Hibernate', 'JDBC', 'Oracle SQL', 'PL/SQL', 'JUnit', 'Mockito'],
-    caseStudies: [{ slug: 'epam-transactional-core', title: 'Transactional Core Java Backend' }],
   },
 ];
 

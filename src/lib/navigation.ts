@@ -14,7 +14,7 @@ export const getSectionElement = (targetId: string): HTMLElement | null => {
   if (id === 'services' || id === 'whatido') {
     return document.getElementById('services');
   }
-  if (id === 'experience' || id === 'work' || id === 'projects') {
+  if (id === 'experience' || id === 'work') {
     return document.getElementById('experience');
   }
   if (id === 'contact' || id === 'getintouch') {
